@@ -4,6 +4,8 @@
 
 ### 🌟 Features
 
+- Applications can extend or override the default access rules (protected, public and optionally authenticated endpoints) by registering `EndpointAccessCustomizer` beans, e.g. to protect endpoints outside `/v1/**`. Security configuration and OpenAPI documentation both use the customized rules. See the [security docs](docs/pages/architecture/components/security.mdx#customizing-the-access-rules).
+
 ### 🐞 Bug Fixes
 
 - Compatibility with Spring Boot 4.2 / Spring Security 7.2:
@@ -12,7 +14,7 @@
   - Removed `@NotNull` from the `compareTo` parameter of `Translation` and `TranslationDto`. Bean Validation forbids constraints on parameters of overriding methods; with classmate 1.8.0 (Spring Boot 4.2) Hibernate Validator detects this and rejected every insert of a `Translation` with `HV000151`.
   - Removed `spring.mvc.pathmatch.matching-strategy: ant_path_matcher` from the development applications and the configuration docs. Spring Boot 4.2 removed `ANT_PATH_MATCHER`; the default `PathPatternParser` is used instead.
 - `DelegatingPermissionEvaluator` returns `false` for a `null` target instead of throwing a `NullPointerException`.
-- The OpenAPI spec no longer marks public endpoints (`/auth/**`, `/sentry/**`, `GET /v1/translations/**`, `/v1/reset-credentials`, `/v1/set-password`) as requiring the global security requirement, and documents `/v1/contact` with optional authentication. Security configuration and documentation now share the same rules (`EssenciumEndpointAccess`). See the [security docs](docs/pages/architecture/components/security.mdx) for adjusting application endpoints.
+- The OpenAPI spec no longer marks public endpoints (`/auth/token`, `/auth/oauth-registrations`, `/sentry/**`, `GET /v1/translations/**`, `/v1/reset-credentials`, `/v1/set-password`) as requiring the global security requirement, and documents `/v1/contact` with optional authentication. `POST /auth/renew` and `POST /auth/logout` keep the bearer requirement because their controller checks the token. Security configuration and documentation now share the same rules (`EssenciumEndpointAccess`).
 
 ### 🔨 Dependency Upgrades
 
