@@ -143,19 +143,18 @@ public final class EssenciumEndpointAccess {
       if (segment.equals("**") || segment.startsWith("{*")) {
         return new Segment(SegmentKind.MULTI, null);
       }
+      // the parsed pattern is also kept for ANY segments: {name} does not match an empty segment
+      PathPattern pathPattern = PathPatternParser.defaultInstance.parse("/" + segment);
       if (segment.equals("*") || ANY_VARIABLE.matcher(segment).matches()) {
-        return new Segment(SegmentKind.ANY, null);
+        return new Segment(SegmentKind.ANY, pathPattern);
       }
-      return new Segment(SegmentKind.OTHER, PathPatternParser.defaultInstance.parse("/" + segment));
+      return new Segment(SegmentKind.OTHER, pathPattern);
     }
 
     boolean matches(String templateSegment, boolean possibly) {
-      if (kind == SegmentKind.ANY) {
-        return true;
-      }
       if (isTemplated(templateSegment)) {
-        // the values of a template variable are unknown
-        return possibly;
+        // the values of a template variable are unknown, but never empty
+        return kind == SegmentKind.ANY || possibly;
       }
       return pathPattern.matches(PathContainer.parsePath("/" + templateSegment));
     }

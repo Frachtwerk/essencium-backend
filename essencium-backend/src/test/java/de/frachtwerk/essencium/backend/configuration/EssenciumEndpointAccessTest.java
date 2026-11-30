@@ -145,6 +145,24 @@ class EssenciumEndpointAccessTest {
   }
 
   @Test
+  void templateVariablesInRulesDoNotMatchEmptySegments() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect("/v2/**")
+            .permit("/v2/{id}/{action}")
+            .permit("/v2/files/*/*")
+            .build();
+
+    assertThat(access.of(HttpMethod.GET, "/v2/{id}/")).isEqualTo(Access.PROTECTED);
+    assertAccess(access, "GET", "/v2/123/", Access.PROTECTED);
+    assertThat(access.of(HttpMethod.GET, "/v2/{id}/details")).isEqualTo(Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/123/details", Access.PUBLIC);
+    // in contrast to {name}, the wildcard * matches an empty last segment
+    assertThat(access.of(HttpMethod.GET, "/v2/files/{id}/")).isEqualTo(Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/files/123/", Access.PUBLIC);
+  }
+
+  @Test
   void emptyRulesMakeEverythingPublic() {
     EssenciumEndpointAccess access = EssenciumEndpointAccess.builder().build();
 
