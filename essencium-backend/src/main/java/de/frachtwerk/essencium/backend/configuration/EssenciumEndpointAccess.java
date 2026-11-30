@@ -190,8 +190,12 @@ public final class EssenciumEndpointAccess {
   /** a variable with regex, e.g. {@code {id:[0-9]+}} */
   private static final Pattern REGEX_VARIABLE = Pattern.compile("\\{[^}]*:");
 
-  /** placeholder for an unknown, non-empty segment when expanding multi-segment templates */
-  private static final String UNKNOWN_SEGMENT = "{_}";
+  /**
+   * placeholder for an unknown, possibly empty segment when expanding multi-segment templates: a
+   * catch-all also matches empty segments, e.g. {@code /v2/{*rest}} matches {@code /v2/}, {@code
+   * /v2/a/} and {@code /v2//a}
+   */
+  private static final String UNKNOWN_SEGMENT = "*";
 
   private final List<Rule> protectedRules;
   private final List<Rule> publicRules;
@@ -355,8 +359,8 @@ public final class EssenciumEndpointAccess {
 
   /**
    * Expands each multi-segment part of a template ({@code **} or {@code {*name}}) to 0 up to {@link
-   * #maxExpansion} unknown segments, e.g. {@code /v2/{*rest}} to {@code /v2}, {@code /v2/{_}},
-   * {@code /v2/{_}/{_}}, …
+   * #maxExpansion} unknown, possibly empty segments ({@link #UNKNOWN_SEGMENT}), e.g. {@code
+   * /v2/{*rest}} to {@code /v2} followed by 0 up to {@link #maxExpansion} such segments
    */
   private List<List<String>> expand(List<String> template) {
     List<List<String>> expansions = List.of(List.of());

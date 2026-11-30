@@ -185,6 +185,26 @@ class EssenciumEndpointAccessTest {
   }
 
   @Test
+  void catchAllTemplatesIncludeEmptySegments() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect("/v2/**")
+            .permit("/v2")
+            .permit("/v2/{id}/**")
+            .permit("/v2/files/**")
+            .build();
+
+    // {id} matches neither /v2/ nor /v2//a, both of which /v2/{*rest} matches
+    assertThat(access.of(HttpMethod.GET, "/v2/{*rest}")).isEqualTo(Access.PROTECTED);
+    assertAccess(access, "GET", "/v2", Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/", Access.PROTECTED);
+    assertAccess(access, "GET", "/v2//a", Access.PROTECTED);
+    assertAccess(access, "GET", "/v2/a/", Access.PUBLIC);
+    assertThat(access.of(HttpMethod.GET, "/v2/files/{*path}")).isEqualTo(Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/files/", Access.PUBLIC);
+  }
+
+  @Test
   void wildcardTemplatesMayBeEmpty() {
     EssenciumEndpointAccess access =
         EssenciumEndpointAccess.builder()
