@@ -21,8 +21,10 @@ package de.frachtwerk.essencium.backend.configuration;
 
 import jakarta.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.PathContainer;
@@ -131,34 +133,65 @@ public final class EssenciumEndpointAccess {
     OTHER
   }
 
-  private record Segment(SegmentKind kind, @Nullable PathPattern pathPattern) {
-
-    private static final Pattern ANY_VARIABLE = Pattern.compile("\\{[^:*}]+}");
+  /**
+   * A segment of a rule pattern.
+   *
+   * @param pathPattern the parsed segment, {@code null} for {@link SegmentKind#MULTI}
+   * @param normalized for literals combined with variables without regex (e.g. {@code
+   *     {name}.json}): the segment with all variable names removed (e.g. {@code {}.json}),
+   *     otherwise {@code null}
+   * @param matchesEmpty whether the segment matches an empty segment ({@code *} does, {@code
+   *     {name}} does not)
+   */
+  private record Segment(
+      SegmentKind kind,
+      @Nullable PathPattern pathPattern,
+      @Nullable String normalized,
+      boolean matchesEmpty) {
 
     static List<Segment> split(String pattern) {
       return segmentsOf(pattern).stream().map(Segment::of).toList();
     }
 
     private static Segment of(String segment) {
-      if (segment.equals("**") || segment.startsWith("{*")) {
-        return new Segment(SegmentKind.MULTI, null);
+      if (isMulti(segment)) {
+        return new Segment(SegmentKind.MULTI, null, null, true);
       }
-      // the parsed pattern is also kept for ANY segments: {name} does not match an empty segment
       PathPattern pathPattern = PathPatternParser.defaultInstance.parse("/" + segment);
-      if (segment.equals("*") || ANY_VARIABLE.matcher(segment).matches()) {
-        return new Segment(SegmentKind.ANY, pathPattern);
+      if (segment.equals("*")) {
+        return new Segment(SegmentKind.ANY, pathPattern, null, true);
       }
-      return new Segment(SegmentKind.OTHER, pathPattern);
+      if (PLAIN_VARIABLE.matcher(segment).matches()) {
+        return new Segment(SegmentKind.ANY, pathPattern, null, false);
+      }
+      boolean regexOrWildcard = segment.contains("*") || REGEX_VARIABLE.matcher(segment).find();
+      return new Segment(
+          SegmentKind.OTHER, pathPattern, regexOrWildcard ? null : normalize(segment), false);
     }
 
     boolean matches(String templateSegment, boolean possibly) {
+      if (templateSegment.equals("*")) {
+        // unknown value, possibly empty
+        return kind == SegmentKind.ANY ? matchesEmpty || possibly : possibly;
+      }
       if (isTemplated(templateSegment)) {
         // the values of a template variable are unknown, but never empty
-        return kind == SegmentKind.ANY || possibly;
+        return kind == SegmentKind.ANY
+            || (normalized != null && normalized.equals(normalize(templateSegment)))
+            || possibly;
       }
       return pathPattern.matches(PathContainer.parsePath("/" + templateSegment));
     }
   }
+
+  /** a variable without regex, e.g. {@code {name}} */
+  private static final Pattern PLAIN_VARIABLE = Pattern.compile("\\{[^:*}]+}");
+
+  /** a variable with regex, e.g. {@code {id:[0-9]+}} */
+  private static final Pattern REGEX_VARIABLE = Pattern.compile("\\{[^}]*:");
+
+  /** placeholder for an unknown, non-empty segment when expanding multi-segment templates */
+  private static final String UNKNOWN_SEGMENT = "{_}";
 
   private final List<Rule> protectedRules;
   private final List<Rule> publicRules;
@@ -169,6 +202,9 @@ public final class EssenciumEndpointAccess {
   private final List<CompiledRule> compiledPublicRules;
   private final List<CompiledRule> compiledOptionalAuthRules;
   private final List<CompiledRule> compiledControllerAuthRules;
+
+  /** number of segments a multi-segment template part is expanded to at most */
+  private final int maxExpansion;
 
   private final RequestMatcher protectedUrls;
   private final RequestMatcher publicUrls;
@@ -183,6 +219,20 @@ public final class EssenciumEndpointAccess {
     this.compiledPublicRules = CompiledRule.compile(publicRules);
     this.compiledOptionalAuthRules = CompiledRule.compile(optionalAuthRules);
     this.compiledControllerAuthRules = CompiledRule.compile(controllerAuthRules);
+
+    // longer expansions are matched by the same rules as this one: rules without a multi-segment
+    // wildcard are shorter, and rules with one absorb additional unknown segments
+    this.maxExpansion =
+        Stream.of(
+                    compiledProtectedRules,
+                    compiledPublicRules,
+                    compiledOptionalAuthRules,
+                    compiledControllerAuthRules)
+                .flatMap(List::stream)
+                .mapToInt(rule -> rule.segments().size())
+                .max()
+                .orElse(0)
+            + 1;
 
     this.protectedUrls = anyOf(protectedRules);
     this.publicUrls =
@@ -241,7 +291,8 @@ public final class EssenciumEndpointAccess {
    *
    * <p>For a URI template like {@code /v2/orders/{id}} the access is determined conservatively: it
    * is only {@link Access#PUBLIC} or {@link Access#OPTIONAL} if this applies to all values of the
-   * template variables.
+   * template variables. Wildcards in a template ({@code *}, {@code **}, {@code {*name}}), as
+   * springdoc documents them for such mappings, are treated as unknown values as well.
    *
    * @param method HTTP method of the request, {@code null} matches only method independent rules
    * @param path request path or URI template relative to the servlet path, e.g. {@code
@@ -250,7 +301,7 @@ public final class EssenciumEndpointAccess {
   public Access of(@Nullable HttpMethod method, String path) {
     List<String> segments = segmentsOf(path);
     if (segments.stream().anyMatch(EssenciumEndpointAccess::isTemplated)) {
-      return ofTemplate(method, segments);
+      return ofTemplate(method, expand(segments));
     }
     PathContainer pathContainer = PathContainer.parsePath(path);
     if (matchesAny(compiledControllerAuthRules, method, pathContainer)) {
@@ -266,34 +317,86 @@ public final class EssenciumEndpointAccess {
     return Access.PROTECTED;
   }
 
-  private Access ofTemplate(@Nullable HttpMethod method, List<String> template) {
-    if (matchesAny(compiledControllerAuthRules, method, template, true)) {
+  /**
+   * @param templates the expansions of a URI template, see {@link #expand(List)}
+   */
+  private Access ofTemplate(@Nullable HttpMethod method, List<List<String>> templates) {
+    if (matchesAny(compiledControllerAuthRules, method, templates, true)) {
       return Access.PROTECTED;
     }
-    if (!matchesAny(compiledProtectedRules, method, template, true)
-        || matchesAny(compiledPublicRules, method, template, false)) {
+    if (!matchesAny(compiledProtectedRules, method, templates, true)
+        || matchesAny(compiledPublicRules, method, templates, false)) {
       return Access.PUBLIC;
     }
-    if (matchesAny(compiledOptionalAuthRules, method, template, false)) {
+    if (matchesAny(compiledOptionalAuthRules, method, templates, false)) {
       return Access.OPTIONAL;
     }
     return Access.PROTECTED;
   }
 
+  /**
+   * @param possibly {@code true}: a rule matches at least one value of at least one expansion;
+   *     {@code false}: each expansion is matched for all values by a rule
+   */
   private static boolean matchesAny(
       List<CompiledRule> rules,
       @Nullable HttpMethod method,
-      List<String> template,
+      List<List<String>> templates,
       boolean possibly) {
-    return rules.stream().anyMatch(rule -> rule.matchesTemplate(method, template, possibly));
+    if (possibly) {
+      return templates.stream()
+          .anyMatch(template ->
+              rules.stream().anyMatch(rule -> rule.matchesTemplate(method, template, true)));
+    }
+    return templates.stream()
+        .allMatch(template ->
+            rules.stream().anyMatch(rule -> rule.matchesTemplate(method, template, false)));
+  }
+
+  /**
+   * Expands each multi-segment part of a template ({@code **} or {@code {*name}}) to 0 up to {@link
+   * #maxExpansion} unknown segments, e.g. {@code /v2/{*rest}} to {@code /v2}, {@code /v2/{_}},
+   * {@code /v2/{_}/{_}}, …
+   */
+  private List<List<String>> expand(List<String> template) {
+    List<List<String>> expansions = List.of(List.of());
+    for (String segment : template) {
+      List<List<String>> next = new ArrayList<>();
+      for (List<String> prefix : expansions) {
+        if (isMulti(segment)) {
+          for (int count = 0; count <= maxExpansion; count++) {
+            List<String> expansion = new ArrayList<>(prefix);
+            expansion.addAll(Collections.nCopies(count, UNKNOWN_SEGMENT));
+            next.add(expansion);
+          }
+        } else {
+          List<String> expansion = new ArrayList<>(prefix);
+          expansion.add(segment);
+          next.add(expansion);
+        }
+      }
+      expansions = next;
+    }
+    return expansions;
   }
 
   private static List<String> segmentsOf(String path) {
     return List.of((path.startsWith("/") ? path.substring(1) : path).split("/", -1));
   }
 
+  /** whether the segment contains a template variable or a wildcard */
   private static boolean isTemplated(String segment) {
-    return segment.contains("{");
+    return segment.contains("{") || segment.contains("*");
+  }
+
+  /** whether the segment matches any number of segments: {@code **} or {@code {*name}} */
+  private static boolean isMulti(String segment) {
+    return segment.equals("**") || segment.startsWith("{*");
+  }
+
+  /** removes the names of variables without regex, e.g. {@code {name}.json} to {@code {}.json} */
+  private static String normalize(String segment) {
+    return PLAIN_VARIABLE.matcher(segment).replaceAll("{}");
   }
 
   private static boolean matchesAny(

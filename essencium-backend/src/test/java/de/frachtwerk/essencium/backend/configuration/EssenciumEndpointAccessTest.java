@@ -163,6 +163,63 @@ class EssenciumEndpointAccessTest {
   }
 
   @Test
+  void multiSegmentTemplatesArePublicOnlyIfAllExpansionsAre() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect("/v2/**")
+            .permit("/v2/{id}")
+            .permit("/v2/public/**")
+            .optionalAuth("/v2/feedback/{*rest}")
+            .build();
+
+    // a single-segment rule does not cover all expansions of a catch-all
+    assertThat(access.of(HttpMethod.GET, "/v2/{*rest}")).isEqualTo(Access.PROTECTED);
+    assertThat(access.of(HttpMethod.GET, "/v2/{id}/**")).isEqualTo(Access.PROTECTED);
+    assertThat(access.of(HttpMethod.GET, "/v2/**")).isEqualTo(Access.PROTECTED);
+    assertAccess(access, "GET", "/v2/a/b", Access.PROTECTED);
+    // multi-segment rules do
+    assertThat(access.of(HttpMethod.GET, "/v2/public/{*rest}")).isEqualTo(Access.PUBLIC);
+    assertThat(access.of(HttpMethod.GET, "/v2/public/**")).isEqualTo(Access.PUBLIC);
+    assertThat(access.of(HttpMethod.POST, "/v2/feedback/**")).isEqualTo(Access.OPTIONAL);
+    assertThat(access.of(HttpMethod.GET, "/v3/{*rest}")).isEqualTo(Access.PUBLIC);
+  }
+
+  @Test
+  void wildcardTemplatesMayBeEmpty() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect("/v2/**")
+            .permit("/v2/{id}")
+            .permit("/v2/files/*")
+            .build();
+
+    // {id} does not match an empty segment, but the mapping /v2/* matches /v2/
+    assertThat(access.of(HttpMethod.GET, "/v2/*")).isEqualTo(Access.PROTECTED);
+    assertAccess(access, "GET", "/v2/", Access.PROTECTED);
+    assertThat(access.of(HttpMethod.GET, "/v2/files/*")).isEqualTo(Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/files/", Access.PUBLIC);
+  }
+
+  @Test
+  void composedTemplateSegmentsAreCoveredByEquivalentRules() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect("/v2/**")
+            .permit("/v2/files/{name}.json")
+            .permit("/v2/ids/{id:[0-9]+}.json")
+            .optionalAuth("/v2/images/{name}.png")
+            .build();
+
+    assertThat(access.of(HttpMethod.GET, "/v2/files/{file}.json")).isEqualTo(Access.PUBLIC);
+    assertAccess(access, "GET", "/v2/files/report.json", Access.PUBLIC);
+    assertThat(access.of(HttpMethod.GET, "/v2/images/{name}.png")).isEqualTo(Access.OPTIONAL);
+    assertAccess(access, "GET", "/v2/images/logo.png", Access.OPTIONAL);
+    assertThat(access.of(HttpMethod.GET, "/v2/files/{name}.xml")).isEqualTo(Access.PROTECTED);
+    // the values of {id} are unknown, the regex may reject some of them
+    assertThat(access.of(HttpMethod.GET, "/v2/ids/{id}.json")).isEqualTo(Access.PROTECTED);
+  }
+
+  @Test
   void emptyRulesMakeEverythingPublic() {
     EssenciumEndpointAccess access = EssenciumEndpointAccess.builder().build();
 
