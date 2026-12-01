@@ -56,6 +56,7 @@ import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwsHeader;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -76,6 +77,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -83,6 +85,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -155,13 +158,21 @@ class AuthenticationControllerTest {
     when(appPropertiesMock.getDomain()).thenReturn("example.com");
     when(jwtTokenServiceMock.renew(token, userAgent)).thenReturn(token);
 
+    MockHttpServletRequest httpServletRequest =
+        new MockHttpServletRequest("POST", "/ctx/auth/token");
+    httpServletRequest.setContextPath("/ctx");
+
     TokenResponse tokenResponse =
-        authenticationController.postLogin(loginRequest, userAgent, httpServletResponse);
+        authenticationController.postLogin(
+            loginRequest, userAgent, httpServletRequest, httpServletResponse);
 
     assertNotNull(tokenResponse);
     assertNotNull(tokenResponse.token());
     assertEquals(token, tokenResponse.token());
-    verify(httpServletResponse, times(1)).addCookie(any());
+    ArgumentCaptor<Cookie> cookie = ArgumentCaptor.forClass(Cookie.class);
+    verify(httpServletResponse, times(1)).addCookie(cookie.capture());
+    // the cookie is limited to the renew endpoint, including the context path
+    assertEquals("/ctx/auth/renew", cookie.getValue().getPath());
     verify(authenticationManagerMock, times(1)).authenticate(any());
     verify(applicationEventPublisherMock, times(1))
         .publishEvent(any(CustomAuthenticationSuccessEvent.class));
@@ -180,6 +191,7 @@ class AuthenticationControllerTest {
     LoginRequest loginRequest =
         new LoginRequest("test@example.com", "verySecurePassword123456789!#");
     String userAgent = "Unit Test";
+    HttpServletRequest httpServletRequest = new MockHttpServletRequest();
     HttpServletResponse httpServletResponse = mock(HttpServletResponse.class);
 
     when(authenticationManagerMock.authenticate(any())).thenThrow(BadCredentialsException.class);
@@ -187,7 +199,9 @@ class AuthenticationControllerTest {
     ResponseStatusException responseStatusException =
         assertThrows(
             ResponseStatusException.class,
-            () -> authenticationController.postLogin(loginRequest, userAgent, httpServletResponse));
+            () ->
+                authenticationController.postLogin(
+                    loginRequest, userAgent, httpServletRequest, httpServletResponse));
     assertEquals(HttpStatus.UNAUTHORIZED, responseStatusException.getStatusCode());
     verify(authenticationManagerMock, times(1)).authenticate(any());
     verifyNoMoreInteractions(authenticationManagerMock);

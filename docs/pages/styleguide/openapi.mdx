@@ -192,3 +192,9 @@ Do not interleave `@Operation` between `@Parameter` blocks — keep them grouped
 - Do not add a redundant `summary` when the `description` is already a short sentence; pick one.
 - Do not embed response-body example payloads in `@Schema` blocks. Examples copied verbatim into annotations rot quickly; let springdoc generate them from the actual DTO classes.
 - Do not override the controller's tag inside individual operations.
+
+## Security requirements
+
+Do not add `@SecurityRequirement` or `@SecurityRequirements` to Essencium operations. The documented security is derived from the access rules (`EssenciumEndpointAccess`): public operations get `security: []`, operations with optional authentication `security: [{}, {bearerAuth: []}]`, protected ones keep the application's global requirement.
+
+A new public endpoint therefore needs a `permit(...)` rule in `EssenciumEndpointAccess.Builder#withDefaults()`. An annotation would only change the documentation, not what Spring Security allows. See [Security](/architecture/components/security#openapi-security-requirements).
