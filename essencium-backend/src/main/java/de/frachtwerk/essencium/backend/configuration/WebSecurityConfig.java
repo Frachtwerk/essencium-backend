@@ -73,7 +73,6 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.AndRequestMatcher;
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.CollectionUtils;
 
 @EnableWebSecurity
@@ -86,12 +85,8 @@ public class WebSecurityConfig<
     ID extends Serializable,
     USERDTO extends BaseUserDto<ID>> {
 
-  private static final RequestMatcher ACCESS_TOKEN_ONLY_URLS =
-      new OrRequestMatcher(
-          PathPatternRequestMatcher.withDefaults().matcher("/v1/users/me"),
-          PathPatternRequestMatcher.withDefaults().matcher("/v1/users/me/**"),
-          PathPatternRequestMatcher.withDefaults().matcher("/v1/api-tokens"),
-          PathPatternRequestMatcher.withDefaults().matcher("/v1/api-tokens/**"));
+  private static final List<String> ACCESS_TOKEN_ONLY_PATTERNS =
+      List.of("/v1/users/me", "/v1/users/me/**", "/v1/api-tokens", "/v1/api-tokens/**");
 
   @Bean
   public OAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository() {
@@ -210,7 +205,11 @@ public class WebSecurityConfig<
     // filter to extract jwt token from authorization bearer header
     // only apply for routes requiring authentication
     final JwtTokenAuthenticationFilter<ID> filter =
-        new JwtTokenAuthenticationFilter<>(endpointAccess.protectedUrls(), ACCESS_TOKEN_ONLY_URLS);
+        new JwtTokenAuthenticationFilter<>(
+            endpointAccess.protectedUrls(),
+            // relative to the servlet path, like the access rules
+            new OrRequestMatcher(
+                ACCESS_TOKEN_ONLY_PATTERNS.stream().map(endpointAccess::requestMatcher).toList()));
     filter.setAuthenticationManager(new ProviderManager(jwtAuthenticationProvider()));
     filter.setAuthenticationSuccessHandler(successHandler());
     return filter;

@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 class EssenciumEndpointAccessTest {
 
@@ -41,6 +42,8 @@ class EssenciumEndpointAccessTest {
     "GET, /auth/oauth-registrations, PUBLIC",
     "POST, /sentry/feedback, PUBLIC",
     "GET, /v3/api-docs, PUBLIC",
+    "GET, /swagger-ui/index.html, PUBLIC",
+    "HEAD, /v1/translations/de, PUBLIC",
     "GET, /v1/translations, PUBLIC",
     "GET, /v1/translations/{locale}, PUBLIC",
     "PUT, /v1/translations/{locale}, PROTECTED",
@@ -92,14 +95,81 @@ class EssenciumEndpointAccessTest {
 
   @Test
   void defaultRulesCanBeOverridden() {
-    EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
-    builder.publicRules().remove(Rule.of(HttpMethod.GET, "/v1/translations/**"));
-    builder.optionalAuthRules().clear();
-    EssenciumEndpointAccess access = builder.build();
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .withDefaults()
+            .removePublic(Rule.of(HttpMethod.GET, "/v1/translations/**"))
+            .removeOptionalAuth(Rule.of("/v1/contact/**"))
+            .removeTokenCheckedByController(Rule.of(HttpMethod.POST, "/auth/logout"))
+            .build();
 
     assertAccess(access, "GET", "/v1/translations", Access.PROTECTED);
     assertAccess(access, "POST", "/v1/contact", Access.PROTECTED);
+    assertThat(access.of(HttpMethod.POST, "/auth/logout")).isEqualTo(Access.PUBLIC);
     assertThat(access.publicRules()).doesNotContain(Rule.of(HttpMethod.GET, "/v1/translations/**"));
+  }
+
+  @Test
+  void removingAMissingRuleFails() {
+    EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
+
+    // the default rule is restricted to GET, a rule for all methods does not exist
+    assertThatThrownBy(() -> builder.removePublic(Rule.of("/v1/translations/**")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("/v1/translations/**");
+    assertThatThrownBy(() -> builder.removeProtected(Rule.of("/v2/**")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> builder.removeOptionalAuth(Rule.of(HttpMethod.POST, "/v1/contact/**")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> builder.removeTokenCheckedByController(Rule.of("/auth/renew")))
+        .isInstanceOf(IllegalArgumentException.class);
+
+    // nothing was removed
+    assertAccess(builder.build(), "GET", "/v1/translations/de", Access.PUBLIC);
+  }
+
+  @Test
+  void builderRuleListsAreReadOnly() {
+    EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
+
+    assertThat(builder.publicRules()).contains(Rule.of("/swagger-ui/**"));
+    assertThatThrownBy(() -> builder.publicRules().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(() -> builder.tokenCheckedByControllerRules().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+  }
+
+  @Test
+  void getRulesApplyToHead() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder()
+            .protect(HttpMethod.GET, "/v2/reports/**")
+            .protect("/v3/**")
+            .permit(HttpMethod.GET, "/v3/health/**")
+            .optionalAuth(HttpMethod.GET, "/v3/feed")
+            .tokenCheckedByController(HttpMethod.GET, "/v4/session")
+            .build();
+
+    // Spring MVC handles HEAD with the GET handler, so HEAD must not bypass a GET rule
+    assertAccess(access, "HEAD", "/v2/reports/42", Access.PROTECTED);
+    assertAccess(access, "GET", "/v2/reports/42", Access.PROTECTED);
+    assertAccess(access, "POST", "/v2/reports/42", Access.PUBLIC);
+    assertAccess(access, "HEAD", "/v3/health", Access.PUBLIC);
+    assertAccess(access, "HEAD", "/v3/health/liveness", Access.PUBLIC);
+    assertAccess(access, "HEAD", "/v3/feed", Access.OPTIONAL);
+    assertThat(access.of(HttpMethod.HEAD, "/v4/session")).isEqualTo(Access.PROTECTED);
+    assertThat(access.of(HttpMethod.HEAD, "/v2/reports/{id}")).isEqualTo(Access.PROTECTED);
+  }
+
+  @Test
+  void tokenCheckedByControllerWithoutMethodAppliesToAllMethods() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder().tokenCheckedByController("/v2/session/**").build();
+
+    assertThat(access.of(HttpMethod.GET, "/v2/session")).isEqualTo(Access.PROTECTED);
+    assertThat(access.of(HttpMethod.DELETE, "/v2/session/{id}")).isEqualTo(Access.PROTECTED);
+    assertThat(access.publicUrls().matches(new MockHttpServletRequest("DELETE", "/v2/session/1")))
+        .isTrue();
   }
 
   @Test
@@ -237,6 +307,46 @@ class EssenciumEndpointAccessTest {
     assertThat(access.of(HttpMethod.GET, "/v2/files/{name}.xml")).isEqualTo(Access.PROTECTED);
     // the values of {id} are unknown, the regex may reject some of them
     assertThat(access.of(HttpMethod.GET, "/v2/ids/{id}.json")).isEqualTo(Access.PROTECTED);
+  }
+
+  @Test
+  void rulesAreRelativeToTheServletPath() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder().withDefaults().servletPath("/api/").build();
+
+    // the request matchers see the servlet path, the documented paths do not contain it
+    assertThat(matches(access.protectedUrls(), "GET", "/api/v1/users")).isTrue();
+    assertThat(matches(access.publicUrls(), "GET", "/api/v1/users")).isFalse();
+    assertThat(matches(access.publicUrls(), "GET", "/api/v1/translations/de")).isTrue();
+    assertThat(matches(access.publicUrls(), "HEAD", "/api/v1/translations/de")).isTrue();
+    assertThat(matches(access.publicUrls(), "GET", "/api/v3/api-docs")).isTrue();
+    assertThat(matches(access.requestMatcher("/v1/users/me"), "GET", "/api/v1/users/me")).isTrue();
+    assertThat(matches(access.requestMatcher("/v1/users/me"), "GET", "/v1/users/me")).isFalse();
+    assertThat(access.of(HttpMethod.GET, "/v1/users")).isEqualTo(Access.PROTECTED);
+    assertThat(access.of(HttpMethod.GET, "/v1/translations/{locale}")).isEqualTo(Access.PUBLIC);
+  }
+
+  @Test
+  void rootServletPathIsNoPrefix() {
+    EssenciumEndpointAccess access =
+        EssenciumEndpointAccess.builder().withDefaults().servletPath("/").build();
+
+    assertAccess(access, "GET", "/v1/users", Access.PROTECTED);
+    assertAccess(access, "GET", "/v1/translations/de", Access.PUBLIC);
+  }
+
+  @Test
+  void invalidServletPathIsRejected() {
+    EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder();
+
+    assertThatThrownBy(() -> builder.servletPath("api"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> builder.servletPath("/api/*"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private static boolean matches(RequestMatcher matcher, String method, String uri) {
+    return matcher.matches(new MockHttpServletRequest(method, uri));
   }
 
   @Test

@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.configuration;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletPath;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -28,8 +29,14 @@ public class EssenciumEndpointAccessConfig {
 
   @Bean
   public EssenciumEndpointAccess essenciumEndpointAccess(
-      ObjectProvider<EndpointAccessCustomizer> customizers) {
+      ObjectProvider<EndpointAccessCustomizer> customizers,
+      ObjectProvider<DispatcherServletPath> dispatcherServletPath) {
     EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
+    // the rules are relative to the servlet path, like the controller mappings
+    DispatcherServletPath servletPath = dispatcherServletPath.getIfAvailable();
+    if (servletPath != null) {
+      builder.servletPath(servletPath.getPrefix());
+    }
     customizers.orderedStream().forEach(customizer -> customizer.customize(builder));
     return builder.build();
   }

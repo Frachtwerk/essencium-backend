@@ -54,10 +54,10 @@ class OpenApiGroupSecurityTest {
             .body(String.class);
     JsonNode paths = new ObjectMapper().readTree(json).get("paths");
 
-    JsonNode token = paths.path("/auth/token").path("post");
-    assertThat(token.isMissingNode()).isFalse();
+    JsonNode token = EndpointAccessCustomizerTest.operation(paths, "/auth/token", "post");
     assertThat(token.get("security")).isNotNull();
     assertThat(token.get("security").isEmpty()).isTrue();
-    assertThat(paths.path("/v1/users").path("get").has("security")).isFalse();
+    assertThat(EndpointAccessCustomizerTest.operation(paths, "/v1/users", "get").has("security"))
+        .isFalse();
   }
 }

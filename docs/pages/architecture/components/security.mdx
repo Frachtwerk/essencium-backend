@@ -73,36 +73,39 @@ public class AppEndpointAccessConfig {
             .permit(HttpMethod.GET, "/v2/status")
             .optionalAuth(HttpMethod.POST, "/v2/feedback")
             .protect("/actuator/**")
-            .permit(HttpMethod.GET, "/actuator/health");
+            // also covers /actuator/health itself and the probes /actuator/health/liveness
+            // and /actuator/health/readiness; a GET rule applies to HEAD as well
+            .permit(HttpMethod.GET, "/actuator/health/**");
   }
 }
 ```
 
-Override defaults: the rule lists of the builder are mutable, so default rules can be removed or replaced:
+Override defaults: remove a default rule and add a different one if needed. A `remove…` method fails with an `IllegalArgumentException` at startup if the rule does not exist, e.g. because the method or pattern does not match the default exactly or a later Essencium release changed the default:
 
 ```java
 @Bean
 public EndpointAccessCustomizer protectTranslations() {
-  return rules -> {
-    // translations require a login
-    rules.publicRules().remove(Rule.of(HttpMethod.GET, "/v1/translations/**"));
-    // contact form without optional authentication
-    rules.optionalAuthRules().clear();
-  };
+  return rules ->
+      rules
+          // translations require a login
+          .removePublic(Rule.of(HttpMethod.GET, "/v1/translations/**"))
+          // contact form without optional authentication
+          .removeOptionalAuth(Rule.of("/v1/contact/**"));
 }
 ```
 
-| Builder method                                                                      | Effect                                                                                              |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `protect([method,] pattern)`                                                        | authentication required, unless a public rule matches as well                                       |
-| `permit([method,] pattern)`                                                         | public, takes precedence over protected rules                                                       |
-| `optionalAuth([method,] pattern)`                                                   | within a protected rule: authenticated if an `Authorization` header is present, anonymous otherwise |
-| `tokenCheckedByController(method, pattern)`                                         | documentation only, for public endpoints whose controller checks the token itself                   |
-| `protectedRules()`, `publicRules()`, `optionalAuthRules()`, `controllerAuthRules()` | the mutable rule lists, to remove or replace rules                                                  |
+| Builder method                                                                                                    | Effect                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `protect([method,] pattern)`                                                                                      | authentication required, unless a public rule matches as well                                       |
+| `permit([method,] pattern)`                                                                                       | public, takes precedence over protected rules                                                       |
+| `optionalAuth([method,] pattern)`                                                                                 | within a protected rule: authenticated if an `Authorization` header is present, anonymous otherwise |
+| `tokenCheckedByController([method,] pattern)`                                                                     | documentation only, for public endpoints whose controller checks the token itself                   |
+| `removeProtected(rule)`, `removePublic(rule)`, `removeOptionalAuth(rule)`, `removeTokenCheckedByController(rule)` | removes an existing rule, fails if there is none                                                    |
+| `protectedRules()`, `publicRules()`, `optionalAuthRules()`, `tokenCheckedByControllerRules()`                     | the rules collected so far (read-only)                                                              |
 
-Patterns use the Spring `PathPattern` syntax relative to the servlet path. A rule without a method applies to all methods.
+Patterns use the Spring `PathPattern` syntax and are relative to the servlet path (`spring.mvc.servlet.path`), like the controller mappings and the paths in the API documentation. With the servlet path `/api`, the default rule `/v1/**` protects requests to `/api/v1/**`, and an application rule `protect("/v2/**")` protects `/api/v2/**`. A rule without a method applies to all methods, a rule for `GET` also applies to `HEAD`, because Spring MVC handles `HEAD` requests with the `GET` handler.
 
-The API documentation only knows URI templates like `/v2/orders/{id}`, not the concrete values. They are classified conservatively: an operation is documented as public or with optional authentication only if this applies to every value of its path variables. If a rule covers only some values, e.g. `protect("/v2/orders/{id:[0-9]+}")` or `protect("/v2/orders/export")`, the operation `/v2/orders/{id}` keeps the global security requirement. The same applies to a `permit` rule that covers only some values. Wildcards in documented paths (`*`, `**`, `{*rest}`) stand for unknown values as well, so `permit("/v2/{id}")` does not make `/v2/{*rest}` public, whereas `permit("/v2/public/**")` does. A rule with literals around a variable, e.g. `permit("/v2/files/{name}.json")`, covers the operation `/v2/files/{file}.json` completely unless the variable has a regex.
+The API documentation only knows URI templates like `/v2/orders/{id}`, not the concrete values. They are classified conservatively: an operation is documented as public or with optional authentication only if this applies to every value of its path variables. If a rule covers only some values, e.g. `protect("/v2/orders/{id:[0-9]+}")` or `protect("/v2/orders/export")`, the operation `/v2/orders/{id}` keeps the global security requirement. The same applies to a `permit` rule that covers only some values. Wildcards in documented paths (`*`, `**`, `{*rest}`) stand for unknown values as well, so `permit("/v2/{id}")` does not make `/v2/{*rest}` public, whereas `permit("/v2/public/**")` makes `/v2/public/{*rest}` public. A rule with literals around a variable, e.g. `permit("/v2/files/{name}.json")`, covers the operation `/v2/files/{file}.json` completely unless the variable has a regex.
 
 ### OpenAPI Security Requirements
 

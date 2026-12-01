@@ -56,8 +56,13 @@ public final class EssenciumEndpointAccess {
   }
 
   /**
-   * A path pattern (Spring {@link PathPattern} syntax, relative to the servlet path), optionally
-   * restricted to an HTTP method.
+   * A path pattern (Spring {@link PathPattern} syntax), optionally restricted to an HTTP method.
+   *
+   * <p>The pattern is relative to the servlet path ({@code spring.mvc.servlet.path}), like the
+   * paths of the controller mappings and of the OpenAPI document: with the servlet path {@code
+   * /api}, {@code /v1/**} matches requests to {@code /api/v1/**}. A rule for {@code GET} also
+   * applies to {@code HEAD}, because Spring MVC handles {@code HEAD} requests with the {@code GET}
+   * handler.
    *
    * @param method HTTP method, {@code null} for all methods
    * @param pattern path pattern, e.g. {@code /v1/translations/**}
@@ -120,7 +125,9 @@ public final class EssenciumEndpointAccess {
     }
 
     private boolean methodMatches(@Nullable HttpMethod method) {
-      return rule.method() == null || rule.method().equals(method);
+      return rule.method() == null
+          || rule.method().equals(method)
+          || (HttpMethod.GET.equals(rule.method()) && HttpMethod.HEAD.equals(method));
     }
   }
 
@@ -200,15 +207,18 @@ public final class EssenciumEndpointAccess {
   private final List<Rule> protectedRules;
   private final List<Rule> publicRules;
   private final List<Rule> optionalAuthRules;
-  private final List<Rule> controllerAuthRules;
+  private final List<Rule> tokenCheckedByControllerRules;
 
   private final List<CompiledRule> compiledProtectedRules;
   private final List<CompiledRule> compiledPublicRules;
   private final List<CompiledRule> compiledOptionalAuthRules;
-  private final List<CompiledRule> compiledControllerAuthRules;
+  private final List<CompiledRule> compiledTokenCheckedByControllerRules;
 
   /** number of segments a multi-segment template part is expanded to at most */
   private final int maxExpansion;
+
+  /** the servlet path without trailing slash, e.g. {@code /api}, or an empty string */
+  private final String servletPath;
 
   private final RequestMatcher protectedUrls;
   private final RequestMatcher publicUrls;
@@ -217,12 +227,13 @@ public final class EssenciumEndpointAccess {
     this.protectedRules = List.copyOf(builder.protectedRules);
     this.publicRules = List.copyOf(builder.publicRules);
     this.optionalAuthRules = List.copyOf(builder.optionalAuthRules);
-    this.controllerAuthRules = List.copyOf(builder.controllerAuthRules);
+    this.tokenCheckedByControllerRules = List.copyOf(builder.tokenCheckedByControllerRules);
 
     this.compiledProtectedRules = CompiledRule.compile(protectedRules);
     this.compiledPublicRules = CompiledRule.compile(publicRules);
     this.compiledOptionalAuthRules = CompiledRule.compile(optionalAuthRules);
-    this.compiledControllerAuthRules = CompiledRule.compile(controllerAuthRules);
+    this.compiledTokenCheckedByControllerRules =
+        CompiledRule.compile(tokenCheckedByControllerRules);
 
     // longer expansions are matched by the same rules as this one: rules without a multi-segment
     // wildcard are shorter, and rules with one absorb additional unknown segments
@@ -231,13 +242,14 @@ public final class EssenciumEndpointAccess {
                     compiledProtectedRules,
                     compiledPublicRules,
                     compiledOptionalAuthRules,
-                    compiledControllerAuthRules)
+                    compiledTokenCheckedByControllerRules)
                 .flatMap(List::stream)
                 .mapToInt(rule -> rule.segments().size())
                 .max()
                 .orElse(0)
             + 1;
 
+    this.servletPath = builder.servletPath;
     this.protectedUrls = anyOf(protectedRules);
     this.publicUrls =
         new OrRequestMatcher(
@@ -272,26 +284,26 @@ public final class EssenciumEndpointAccess {
     return publicUrls;
   }
 
-  public List<Rule> protectedRules() {
+  List<Rule> protectedRules() {
     return protectedRules;
   }
 
-  public List<Rule> publicRules() {
+  List<Rule> publicRules() {
     return publicRules;
   }
 
-  public List<Rule> optionalAuthRules() {
+  List<Rule> optionalAuthRules() {
     return optionalAuthRules;
   }
 
-  public List<Rule> controllerAuthRules() {
-    return controllerAuthRules;
+  List<Rule> tokenCheckedByControllerRules() {
+    return tokenCheckedByControllerRules;
   }
 
   /**
    * Determines the documented access of a request: how the security configuration treats it, except
-   * for {@link #controllerAuthRules()}, which are {@link Access#PROTECTED} although the filter
-   * chain lets them pass.
+   * for the rules of {@link Builder#tokenCheckedByController(HttpMethod, String)}, which are {@link
+   * Access#PROTECTED} although the filter chain lets them pass.
    *
    * <p>For a URI template like {@code /v2/orders/{id}} the access is determined conservatively: it
    * is only {@link Access#PUBLIC} or {@link Access#OPTIONAL} if this applies to all values of the
@@ -305,34 +317,38 @@ public final class EssenciumEndpointAccess {
   public Access of(@Nullable HttpMethod method, String path) {
     List<String> segments = segmentsOf(path);
     if (segments.stream().anyMatch(EssenciumEndpointAccess::isTemplated)) {
-      return ofTemplate(method, expand(segments));
+      List<List<String>> templates = expand(segments);
+      return classify((rules, possibly) -> matchesAny(rules, method, templates, possibly));
     }
     PathContainer pathContainer = PathContainer.parsePath(path);
-    if (matchesAny(compiledControllerAuthRules, method, pathContainer)) {
-      return Access.PROTECTED;
-    }
-    if (!matchesAny(compiledProtectedRules, method, pathContainer)
-        || matchesAny(compiledPublicRules, method, pathContainer)) {
-      return Access.PUBLIC;
-    }
-    if (matchesAny(compiledOptionalAuthRules, method, pathContainer)) {
-      return Access.OPTIONAL;
-    }
-    return Access.PROTECTED;
+    return classify((rules, possibly) -> matchesAny(rules, method, pathContainer));
+  }
+
+  /** whether one of the rules matches a request path or URI template */
+  @FunctionalInterface
+  private interface RulesMatcher {
+    /**
+     * @param possibly for URI templates: {@code true} if a rule has to match at least one value of
+     *     the template variables, {@code false} if the rules have to match all values; ignored for
+     *     concrete paths
+     */
+    boolean matches(List<CompiledRule> rules, boolean possibly);
   }
 
   /**
-   * @param templates the expansions of a URI template, see {@link #expand(List)}
+   * The order of the checks: a token checked by the controller, then public, then optional
+   * authentication, then protected. For URI templates, every check that leads to less
+   * authentication has to apply to all values of the template variables.
    */
-  private Access ofTemplate(@Nullable HttpMethod method, List<List<String>> templates) {
-    if (matchesAny(compiledControllerAuthRules, method, templates, true)) {
+  private Access classify(RulesMatcher matcher) {
+    if (matcher.matches(compiledTokenCheckedByControllerRules, true)) {
       return Access.PROTECTED;
     }
-    if (!matchesAny(compiledProtectedRules, method, templates, true)
-        || matchesAny(compiledPublicRules, method, templates, false)) {
+    if (!matcher.matches(compiledProtectedRules, true)
+        || matcher.matches(compiledPublicRules, false)) {
       return Access.PUBLIC;
     }
-    if (matchesAny(compiledOptionalAuthRules, method, templates, false)) {
+    if (matcher.matches(compiledOptionalAuthRules, false)) {
       return Access.OPTIONAL;
     }
     return Access.PROTECTED;
@@ -408,30 +424,66 @@ public final class EssenciumEndpointAccess {
     return rules.stream().anyMatch(rule -> rule.matches(method, path));
   }
 
-  private static RequestMatcher anyOf(List<Rule> rules) {
+  private RequestMatcher anyOf(List<Rule> rules) {
     if (rules.isEmpty()) {
       return request -> false;
     }
-    return new OrRequestMatcher(
-        rules.stream()
-            .map(rule ->
-                PathPatternRequestMatcher.withDefaults().matcher(rule.method(), rule.pattern()))
-            .map(RequestMatcher.class::cast)
-            .toList());
+    return new OrRequestMatcher(rules.stream().flatMap(this::requestMatchers).toList());
+  }
+
+  /** a request matcher for a pattern relative to the servlet path */
+  RequestMatcher requestMatcher(String pattern) {
+    return matcherBuilder().matcher(pattern);
+  }
+
+  private PathPatternRequestMatcher.Builder matcherBuilder() {
+    PathPatternRequestMatcher.Builder builder = PathPatternRequestMatcher.withDefaults();
+    return servletPath.isEmpty() ? builder : builder.basePath(servletPath);
+  }
+
+  /** a rule for GET applies to HEAD as well, Spring MVC handles HEAD with the GET handler */
+  private Stream<RequestMatcher> requestMatchers(Rule rule) {
+    PathPatternRequestMatcher.Builder builder = matcherBuilder();
+    if (HttpMethod.GET.equals(rule.method())) {
+      return Stream.of(
+          builder.matcher(HttpMethod.GET, rule.pattern()),
+          builder.matcher(HttpMethod.HEAD, rule.pattern()));
+    }
+    return Stream.of(builder.matcher(rule.method(), rule.pattern()));
   }
 
   /**
-   * Collects the rules. The rule lists are mutable, so {@link EndpointAccessCustomizer}s can remove
-   * or replace default rules in addition to the convenience methods.
+   * Collects the rules. {@link EndpointAccessCustomizer}s add rules and remove default rules with
+   * the {@code remove…} methods, which fail if the rule does not exist, so a changed default cannot
+   * be kept unnoticed.
    */
   public static final class Builder {
 
     private final List<Rule> protectedRules = new ArrayList<>();
     private final List<Rule> publicRules = new ArrayList<>();
     private final List<Rule> optionalAuthRules = new ArrayList<>();
-    private final List<Rule> controllerAuthRules = new ArrayList<>();
+    private final List<Rule> tokenCheckedByControllerRules = new ArrayList<>();
+    private String servletPath = "";
 
     private Builder() {}
+
+    /**
+     * Sets the servlet path ({@code spring.mvc.servlet.path}) the rules are relative to; done by
+     * {@link EssenciumEndpointAccessConfig}.
+     *
+     * @param servletPath e.g. {@code /api} or {@code /api/}; {@code /} or an empty string for none
+     */
+    Builder servletPath(String servletPath) {
+      String path =
+          servletPath.endsWith("/")
+              ? servletPath.substring(0, servletPath.length() - 1)
+              : servletPath;
+      if (!path.isEmpty() && (!path.startsWith("/") || path.contains("*"))) {
+        throw new IllegalArgumentException("Invalid servlet path: " + servletPath);
+      }
+      this.servletPath = path;
+      return this;
+    }
 
     /**
      * Adds the Essencium defaults:
@@ -497,25 +549,77 @@ public final class EssenciumEndpointAccess {
      * documents matching public requests as protected because the controller checks the bearer
      * token itself; does not change the request matchers
      */
+    public Builder tokenCheckedByController(String pattern) {
+      return tokenCheckedByController(null, pattern);
+    }
+
     public Builder tokenCheckedByController(@Nullable HttpMethod method, String pattern) {
-      controllerAuthRules.add(new Rule(method, pattern));
+      tokenCheckedByControllerRules.add(new Rule(method, pattern));
       return this;
     }
 
+    /**
+     * removes a protected rule
+     *
+     * @throws IllegalArgumentException if there is no such rule (method and pattern must be equal)
+     */
+    public Builder removeProtected(Rule rule) {
+      return remove(protectedRules, rule, "protected");
+    }
+
+    /**
+     * removes a public rule
+     *
+     * @throws IllegalArgumentException if there is no such rule (method and pattern must be equal)
+     */
+    public Builder removePublic(Rule rule) {
+      return remove(publicRules, rule, "public");
+    }
+
+    /**
+     * removes an optional authentication rule
+     *
+     * @throws IllegalArgumentException if there is no such rule (method and pattern must be equal)
+     */
+    public Builder removeOptionalAuth(Rule rule) {
+      return remove(optionalAuthRules, rule, "optional authentication");
+    }
+
+    /**
+     * removes a rule for a token checked by the controller
+     *
+     * @throws IllegalArgumentException if there is no such rule (method and pattern must be equal)
+     */
+    public Builder removeTokenCheckedByController(Rule rule) {
+      return remove(tokenCheckedByControllerRules, rule, "token checked by controller");
+    }
+
+    private Builder remove(List<Rule> rules, Rule rule, String kind) {
+      if (!rules.remove(rule)) {
+        throw new IllegalArgumentException(
+            "No %s rule %s to remove, existing %s rules: %s".formatted(kind, rule, kind, rules));
+      }
+      return this;
+    }
+
+    /** the protected rules collected so far (read-only) */
     public List<Rule> protectedRules() {
-      return protectedRules;
+      return Collections.unmodifiableList(protectedRules);
     }
 
+    /** the public rules collected so far (read-only) */
     public List<Rule> publicRules() {
-      return publicRules;
+      return Collections.unmodifiableList(publicRules);
     }
 
+    /** the optional authentication rules collected so far (read-only) */
     public List<Rule> optionalAuthRules() {
-      return optionalAuthRules;
+      return Collections.unmodifiableList(optionalAuthRules);
     }
 
-    public List<Rule> controllerAuthRules() {
-      return controllerAuthRules;
+    /** the rules for tokens checked by the controller collected so far (read-only) */
+    public List<Rule> tokenCheckedByControllerRules() {
+      return Collections.unmodifiableList(tokenCheckedByControllerRules);
     }
 
     public EssenciumEndpointAccess build() {

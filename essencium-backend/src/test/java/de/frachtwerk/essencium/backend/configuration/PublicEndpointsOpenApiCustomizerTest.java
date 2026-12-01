@@ -105,9 +105,7 @@ class PublicEndpointsOpenApiCustomizerTest {
   void customizedRulesAreDocumented() {
     EssenciumEndpointAccess.Builder rules = EssenciumEndpointAccess.builder().withDefaults();
     rules.protect("/auth/**");
-    rules
-        .publicRules()
-        .remove(EssenciumEndpointAccess.Rule.of(HttpMethod.GET, "/v1/translations/**"));
+    rules.removePublic(EssenciumEndpointAccess.Rule.of(HttpMethod.GET, "/v1/translations/**"));
 
     new PublicEndpointsOpenApiCustomizer(rules.build()).customise(openApi);
 

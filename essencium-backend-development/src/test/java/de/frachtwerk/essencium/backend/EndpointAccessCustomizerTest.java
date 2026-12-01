@@ -54,7 +54,8 @@ class EndpointAccessCustomizerTest {
       return rules -> {
         rules.protect("/v2/**").permit(HttpMethod.GET, "/v2/status");
         rules.protect("/items/{id:[0-9]+}");
-        rules.publicRules().remove(Rule.of(HttpMethod.GET, "/v1/translations/**"));
+        rules.protect(HttpMethod.GET, "/reports/**");
+        rules.removePublic(Rule.of(HttpMethod.GET, "/v1/translations/**"));
       };
     }
   }
@@ -75,6 +76,11 @@ class EndpointAccessCustomizerTest {
     String item(@PathVariable String id) {
       return id;
     }
+
+    @GetMapping("/reports/{id}")
+    String report(@PathVariable String id) {
+      return id;
+    }
   }
 
   @LocalServerPort private int port;
@@ -91,24 +97,42 @@ class EndpointAccessCustomizerTest {
   }
 
   @Test
+  void getRulesProtectHeadRequests() throws Exception {
+    // Spring MVC handles HEAD with the GET handler, which must not run anonymously
+    assertThat(status(HttpMethod.GET, "/reports/42", null)).isEqualTo(401);
+    assertThat(status(HttpMethod.HEAD, "/reports/42", null)).isEqualTo(401);
+    assertThat(status(HttpMethod.HEAD, "/reports/42", login())).isEqualTo(200);
+  }
+
+  @Test
   void customizedRulesApplyToDocumentation() throws Exception {
     JsonNode paths =
         new ObjectMapper()
             .readTree(client().get().uri("/v3/api-docs").retrieve().body(String.class))
             .get("paths");
 
-    assertThat(paths.path("/v2/orders").path("get").has("security")).isFalse();
-    assertThat(paths.path("/v2/status").path("get").get("security").isEmpty()).isTrue();
+    assertThat(operation(paths, "/v2/orders", "get").has("security")).isFalse();
+    assertThat(operation(paths, "/v2/status", "get").get("security").isEmpty()).isTrue();
     // springdoc documents the constrained variable as plain template /items/{id}
-    assertThat(paths.path("/items/{id}").path("get").isMissingNode()).isFalse();
-    assertThat(paths.path("/items/{id}").path("get").has("security")).isFalse();
-    assertThat(paths.path("/v1/translations/{locale}").path("get").has("security")).isFalse();
-    assertThat(paths.path("/auth/token").path("post").get("security").isEmpty()).isTrue();
+    assertThat(operation(paths, "/items/{id}", "get").has("security")).isFalse();
+    assertThat(operation(paths, "/reports/{id}", "get").has("security")).isFalse();
+    assertThat(operation(paths, "/v1/translations/{locale}", "get").has("security")).isFalse();
+    assertThat(operation(paths, "/auth/token", "post").get("security").isEmpty()).isTrue();
+  }
+
+  static JsonNode operation(JsonNode paths, String path, String method) {
+    JsonNode operation = paths.path(path).path(method);
+    assertThat(operation.isMissingNode()).as("%s %s missing", method, path).isFalse();
+    return operation;
   }
 
   private int status(String uri, String token) {
+    return status(HttpMethod.GET, uri, token);
+  }
+
+  private int status(HttpMethod method, String uri, String token) {
     return client()
-        .get()
+        .method(method)
         .uri(uri)
         .headers(headers -> {
           if (token != null) {
