@@ -93,14 +93,14 @@ Given a configured provider named `fwoidc`:
 
 ## Making Authenticated Requests
 
-Include the JWT token in every API request (all routes under `/v1/**` require authentication) using either:
+Include the JWT token in every API request (by default, all routes under `/v1/**` require authentication; see [access rules](/architecture/components/security#customizing-the-access-rules)) using either:
 
 - The `Authorization` header: `Authorization: Bearer <TOKEN_HERE>`
 - A query parameter: `?t=<TOKEN_HERE>`
 
 To get a new access token using your refresh token, call `POST /auth/renew`. This endpoint requires both:
 
-- The `refreshToken` cookie (set automatically after login)
+- The `refreshToken` cookie (set automatically after login; its path is `/auth/renew` below the context path and servlet path, e.g. `/myapp/auth/renew`)
 - The `Authorization: Bearer <ACCESS_TOKEN>` header (the current, possibly expired access token)
 
 ## Invalidating a User's Sessions

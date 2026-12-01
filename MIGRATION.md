@@ -30,6 +30,24 @@ Bean Validation forbids constraints such as `@NotNull` on parameters of methods 
 
 **Action required:** Remove such constraints from your own entities and DTOs; use `Objects.requireNonNull` where a null check is needed.
 
+### Access rules: `EssenciumEndpointAccess` and `EndpointAccessCustomizer`
+
+The access rules (protected, public, optional authentication) moved from static matchers in `WebSecurityConfig` into the bean `EssenciumEndpointAccess`. Applications extend or override them with `EndpointAccessCustomizer` beans, see [Security](docs/pages/architecture/components/security.mdx#customizing-the-access-rules). With the default rules and no servlet path, runtime behavior is unchanged, except for the points below.
+
+**Action required:**
+
+- If your application **overrides `WebSecurityConfig`**: its constructor has an additional parameter `EssenciumEndpointAccess`. Replace own matchers for public or protected paths with an `EndpointAccessCustomizer`.
+- If your application **sets a servlet path** (`spring.mvc.servlet.path`, `SPRING_MVC_SERVLET_PATH`): the rules are now relative to it, so `/v1/**` protects `/api/v1/**`. Before, these requests bypassed Spring Security: tokens were ignored and endpoints without method security were reachable anonymously. Write your own rules without the servlet path, like your request mappings.
+- If your application has **endpoints outside `/v1/**`** that need authentication: they were and are public unless a rule protects them. Add `protect(...)` rules.
+- **`HEAD`** requests follow the rules for `GET`. Anonymous `HEAD /v1/translations/**` is now public like `GET`.
+- **OpenAPI:** public Essencium operations are documented with `security: []`, `/v1/contact` with optional authentication. Own workarounds for this, e.g. an `OpenApiCustomizer` clearing the security of `/auth/token`, are no longer needed.
+
+### Token renewal below a context path or servlet path
+
+The `refreshToken` cookie now has the path `<context path><servlet path>/auth/renew` (before: always `/auth/renew`), and the refresh token is accepted for that URI. Before, renewal failed with a context path or servlet path, because the browser did not send the cookie.
+
+**Action required:** None for the default setup. If your code calls or overrides `AuthenticationController#postLogin`, add the new `HttpServletRequest` parameter.
+
 ## Version `4.0.2`
 
 ### Email addresses are normalized on every save
