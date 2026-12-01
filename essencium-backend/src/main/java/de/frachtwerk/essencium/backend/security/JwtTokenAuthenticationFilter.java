@@ -65,6 +65,7 @@ import org.springframework.security.web.authentication.AbstractAuthenticationPro
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.util.ServletRequestPathUtils;
 
 /** Filter to extract a JWT Bearer token from the request's Authorization header and verify it */
 @Slf4j
@@ -72,6 +73,10 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
     extends AbstractAuthenticationProcessingFilter {
 
   public static final String TOKEN_QUERY_PARAM = "t";
+
+  /** endpoint accepting a refresh token, relative to the servlet path */
+  private static final String RENEW_PATH = "/auth/renew";
+
   private static final Pattern headerParamRegex =
       Pattern.compile("^Bearer ([A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]*)$");
 
@@ -187,8 +192,19 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
     }
   }
 
+  /**
+   * The request URI of the endpoint accepting a refresh token ({@code /auth/renew}), including the
+   * context path and the servlet path, e.g. {@code /ctx/api/auth/renew}. Also the path of the
+   * refresh token cookie.
+   */
+  public static String renewRequestUri(HttpServletRequest request) {
+    return request.getContextPath()
+        + Objects.toString(ServletRequestPathUtils.getServletPathPrefix(request), "")
+        + RENEW_PATH;
+  }
+
   private boolean isRefreshTokenAllowed(HttpServletRequest request, String token) {
-    if (request == null || !"/auth/renew".equals(request.getRequestURI())) {
+    if (request == null || !renewRequestUri(request).equals(request.getRequestURI())) {
       return false;
     }
     Cookie[] cookies = request.getCookies();

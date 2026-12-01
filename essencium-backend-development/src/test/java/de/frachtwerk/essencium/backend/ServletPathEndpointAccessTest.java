@@ -34,14 +34,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 
-/** the access rules, including the defaults, are relative to the servlet path */
+/**
+ * the access rules, including the defaults, are relative to the servlet path; login and token
+ * renewal work below a context path and a servlet path
+ */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "spring.mvc.servlet.path=/api")
+    properties = {"server.servlet.context-path=/ctx", "spring.mvc.servlet.path=/api"})
 @Import({
   ServletPathEndpointAccessTest.AccessConfig.class,
   ServletPathEndpointAccessTest.V2Controller.class
@@ -74,21 +78,21 @@ class ServletPathEndpointAccessTest {
   @Test
   void securityAndDocumentationAgree() throws Exception {
     // default rules
-    assertThat(status("/api/v1/users")).isEqualTo(401);
-    assertThat(status("/api/v1/roles")).isEqualTo(401);
+    assertThat(status("/ctx/api/v1/users")).isEqualTo(401);
+    assertThat(status("/ctx/api/v1/roles")).isEqualTo(401);
     // the token is evaluated, i.e. the request runs through the filter chain
     String token = login();
-    assertThat(status("/api/v1/users", token)).isEqualTo(200);
-    assertThat(status("/api/v1/users/me", token)).isEqualTo(200);
-    assertThat(status("/api/v1/translations/de")).isEqualTo(200);
+    assertThat(status("/ctx/api/v1/users", token)).isEqualTo(200);
+    assertThat(status("/ctx/api/v1/users/me", token)).isEqualTo(200);
+    assertThat(status("/ctx/api/v1/translations/de")).isEqualTo(200);
     // application rules
-    assertThat(status("/api/v2/orders")).isEqualTo(401);
-    assertThat(status("/api/v2/orders", token)).isEqualTo(200);
-    assertThat(status("/api/v2/status")).isEqualTo(200);
+    assertThat(status("/ctx/api/v2/orders")).isEqualTo(401);
+    assertThat(status("/ctx/api/v2/orders", token)).isEqualTo(200);
+    assertThat(status("/ctx/api/v2/status")).isEqualTo(200);
 
     JsonNode paths =
         new ObjectMapper()
-            .readTree(client().get().uri("/api/v3/api-docs").retrieve().body(String.class))
+            .readTree(client().get().uri("/ctx/api/v3/api-docs").retrieve().body(String.class))
             .get("paths");
 
     // the document paths do not contain the servlet path, just like the rules
@@ -120,17 +124,44 @@ class ServletPathEndpointAccessTest {
         .value();
   }
 
-  private String login() throws Exception {
-    String response =
+  @Test
+  void refreshTokenRenewsAccessToken() throws Exception {
+    ResponseEntity<String> login = loginResponse();
+    String accessToken = new ObjectMapper().readTree(login.getBody()).get("token").asText();
+    String setCookie = login.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+
+    // the browser sends the cookie only to paths below its path
+    assertThat(setCookie).contains("Path=/ctx/api/auth/renew");
+    String refreshCookie = setCookie.substring(0, setCookie.indexOf(';'));
+
+    ResponseEntity<String> renewed =
         client()
             .post()
-            .uri("/api/auth/token")
-            .contentType(MediaType.APPLICATION_JSON)
+            .uri("/ctx/api/auth/renew")
             .header(HttpHeaders.USER_AGENT, "test")
-            .body(Map.of("username", "devnull@frachtwerk.de", "password", "adminAdminAdmin"))
+            .header(HttpHeaders.COOKIE, refreshCookie)
+            .headers(headers -> headers.setBearerAuth(accessToken))
             .retrieve()
-            .body(String.class);
-    return new ObjectMapper().readTree(response).get("token").asText();
+            .toEntity(String.class);
+
+    assertThat(renewed.getStatusCode().value()).isEqualTo(200);
+    String renewedToken = new ObjectMapper().readTree(renewed.getBody()).get("token").asText();
+    assertThat(status("/ctx/api/v1/users/me", renewedToken)).isEqualTo(200);
+  }
+
+  private String login() throws Exception {
+    return new ObjectMapper().readTree(loginResponse().getBody()).get("token").asText();
+  }
+
+  private ResponseEntity<String> loginResponse() {
+    return client()
+        .post()
+        .uri("/ctx/api/auth/token")
+        .contentType(MediaType.APPLICATION_JSON)
+        .header(HttpHeaders.USER_AGENT, "test")
+        .body(Map.of("username", "devnull@frachtwerk.de", "password", "adminAdminAdmin"))
+        .retrieve()
+        .toEntity(String.class);
   }
 
   private RestClient client() {
