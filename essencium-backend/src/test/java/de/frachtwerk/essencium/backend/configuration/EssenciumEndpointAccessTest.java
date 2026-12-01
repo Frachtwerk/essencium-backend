@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.frachtwerk.essencium.backend.configuration.EssenciumEndpointAccess.Access;
 import de.frachtwerk.essencium.backend.configuration.EssenciumEndpointAccess.Rule;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -114,14 +115,19 @@ class EssenciumEndpointAccessTest {
     EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
 
     // the default rule is restricted to GET, a rule for all methods does not exist
-    assertThatThrownBy(() -> builder.removePublic(Rule.of("/v1/translations/**")))
+    Rule translationsForAllMethods = Rule.of("/v1/translations/**");
+    Rule v2 = Rule.of("/v2/**");
+    Rule contactPost = Rule.of(HttpMethod.POST, "/v1/contact/**");
+    Rule renewForAllMethods = Rule.of("/auth/renew");
+
+    assertThatThrownBy(() -> builder.removePublic(translationsForAllMethods))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("/v1/translations/**");
-    assertThatThrownBy(() -> builder.removeProtected(Rule.of("/v2/**")))
+    assertThatThrownBy(() -> builder.removeProtected(v2))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> builder.removeOptionalAuth(Rule.of(HttpMethod.POST, "/v1/contact/**")))
+    assertThatThrownBy(() -> builder.removeOptionalAuth(contactPost))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> builder.removeTokenCheckedByController(Rule.of("/auth/renew")))
+    assertThatThrownBy(() -> builder.removeTokenCheckedByController(renewForAllMethods))
         .isInstanceOf(IllegalArgumentException.class);
 
     // nothing was removed
@@ -132,10 +138,12 @@ class EssenciumEndpointAccessTest {
   void builderRuleListsAreReadOnly() {
     EssenciumEndpointAccess.Builder builder = EssenciumEndpointAccess.builder().withDefaults();
 
-    assertThat(builder.publicRules()).contains(Rule.of("/swagger-ui/**"));
-    assertThatThrownBy(() -> builder.publicRules().clear())
-        .isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> builder.tokenCheckedByControllerRules().clear())
+    List<Rule> publicRules = builder.publicRules();
+    List<Rule> tokenCheckedByControllerRules = builder.tokenCheckedByControllerRules();
+
+    assertThat(publicRules).contains(Rule.of("/swagger-ui/**"));
+    assertThatThrownBy(publicRules::clear).isInstanceOf(UnsupportedOperationException.class);
+    assertThatThrownBy(tokenCheckedByControllerRules::clear)
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
@@ -358,7 +366,10 @@ class EssenciumEndpointAccessTest {
 
   @Test
   void builtRulesAreImmutable() {
-    assertThatThrownBy(() -> DEFAULTS.protectedRules().add(Rule.of("/v2/**")))
+    List<Rule> protectedRules = DEFAULTS.protectedRules();
+    Rule rule = Rule.of("/v2/**");
+
+    assertThatThrownBy(() -> protectedRules.add(rule))
         .isInstanceOf(UnsupportedOperationException.class);
   }
 

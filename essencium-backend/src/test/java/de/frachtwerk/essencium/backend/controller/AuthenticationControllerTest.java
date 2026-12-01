@@ -191,6 +191,7 @@ class AuthenticationControllerTest {
     LoginRequest loginRequest =
         new LoginRequest("test@example.com", "verySecurePassword123456789!#");
     String userAgent = "Unit Test";
+    HttpServletRequest httpServletRequest = new MockHttpServletRequest();
     HttpServletResponse httpServletResponse = mock(HttpServletResponse.class);
 
     when(authenticationManagerMock.authenticate(any())).thenThrow(BadCredentialsException.class);
@@ -200,7 +201,7 @@ class AuthenticationControllerTest {
             ResponseStatusException.class,
             () ->
                 authenticationController.postLogin(
-                    loginRequest, userAgent, new MockHttpServletRequest(), httpServletResponse));
+                    loginRequest, userAgent, httpServletRequest, httpServletResponse));
     assertEquals(HttpStatus.UNAUTHORIZED, responseStatusException.getStatusCode());
     verify(authenticationManagerMock, times(1)).authenticate(any());
     verifyNoMoreInteractions(authenticationManagerMock);

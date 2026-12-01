@@ -164,7 +164,7 @@ public final class EssenciumEndpointAccess {
       if (isMulti(segment)) {
         return new Segment(SegmentKind.MULTI, null, null, true);
       }
-      PathPattern pathPattern = PathPatternParser.defaultInstance.parse("/" + segment);
+      PathPattern pathPattern = PathPatternParser.defaultInstance.parse(SEPARATOR + segment);
       if (segment.equals("*")) {
         return new Segment(SegmentKind.ANY, pathPattern, null, true);
       }
@@ -187,9 +187,17 @@ public final class EssenciumEndpointAccess {
             || (normalized != null && normalized.equals(normalize(templateSegment)))
             || possibly;
       }
-      return pathPattern.matches(PathContainer.parsePath("/" + templateSegment));
+      return pathPattern.matches(PathContainer.parsePath(SEPARATOR + templateSegment));
+    }
+
+    /** removes the names of variables without regex, e.g. {@code {name}.json} to {@code {}.json} */
+    private static String normalize(String segment) {
+      return PLAIN_VARIABLE.matcher(segment).replaceAll("{}");
     }
   }
+
+  /** separator of path segments */
+  private static final String SEPARATOR = "/";
 
   /** a variable without regex, e.g. {@code {name}} */
   private static final Pattern PLAIN_VARIABLE = Pattern.compile("\\{[^:*}]+}");
@@ -401,7 +409,7 @@ public final class EssenciumEndpointAccess {
   }
 
   private static List<String> segmentsOf(String path) {
-    return List.of((path.startsWith("/") ? path.substring(1) : path).split("/", -1));
+    return List.of((path.startsWith(SEPARATOR) ? path.substring(1) : path).split(SEPARATOR, -1));
   }
 
   /** whether the segment contains a template variable or a wildcard */
@@ -412,11 +420,6 @@ public final class EssenciumEndpointAccess {
   /** whether the segment matches any number of segments: {@code **} or {@code {*name}} */
   private static boolean isMulti(String segment) {
     return segment.equals("**") || segment.startsWith("{*");
-  }
-
-  /** removes the names of variables without regex, e.g. {@code {name}.json} to {@code {}.json} */
-  private static String normalize(String segment) {
-    return PLAIN_VARIABLE.matcher(segment).replaceAll("{}");
   }
 
   private static boolean matchesAny(
