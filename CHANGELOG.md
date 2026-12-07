@@ -25,6 +25,10 @@
 - Upgraded org.sonarsource.scanner.maven:sonar-maven-plugin from 5.8.0.7211 to 5.9.0.7382
 - Upgraded org.codehaus.mojo:flatten-maven-plugin from 1.9.0 to 1.10.0
 
+### 🧪 Example and Demo Data
+
+- Upgraded postgres from 18 to 19 in the docker-compose files for the demo application and the database container. This is a ⚠️ breaking change ⚠️ for local development and CI workflows that rely on the database container, as the data directory is not compatible between major versions. 
+
 ## Version `4.0.2`
 
 ### 🌟 Features
