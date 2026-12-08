@@ -31,6 +31,8 @@ import de.frachtwerk.essencium.backend.service.JwtTokenService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwsHeader;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.MappingMatch;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -45,8 +47,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.mock.web.MockHttpServletMapping;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -411,6 +415,74 @@ class JwtTokenAuthenticationFilterTest {
       request.setRequestURI("/v1/api-tokens");
 
       assertThatNoException().isThrownBy(() -> filter.getAuthentication("token", request));
+    }
+  }
+
+  @Nested
+  @MockitoSettings(strictness = Strictness.LENIENT)
+  class RefreshToken {
+
+    @BeforeEach
+    void setUpJws() {
+      when(jwtTokenService.verifyToken(anyString())).thenReturn(jws);
+      when(jws.getHeader()).thenReturn(jwsHeader);
+      when(jws.getPayload()).thenReturn(claims);
+      when(jwsHeader.getType()).thenReturn(SessionTokenType.REFRESH.name());
+      when(claims.getSubject()).thenReturn("user");
+    }
+
+    private MockHttpServletRequest renewRequest(String uri) {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
+      request.setCookies(new Cookie("refreshToken", "token"));
+      return request;
+    }
+
+    @Test
+    void onRenew_passes() {
+      MockHttpServletRequest request = renewRequest("/auth/renew");
+
+      assertThat(filter.getAuthentication("token", request).isAuthenticated()).isTrue();
+    }
+
+    @Test
+    void onRenewBelowContextAndServletPath_passes() {
+      MockHttpServletRequest request = renewRequest("/ctx/api/auth/renew");
+      request.setContextPath("/ctx");
+      request.setServletPath("/api");
+      request.setPathInfo("/auth/renew");
+      request.setHttpServletMapping(
+          new MockHttpServletMapping(
+              "/auth/renew", "/api/*", "dispatcherServlet", MappingMatch.PATH));
+
+      assertThat(JwtTokenAuthenticationFilter.renewRequestUri(request))
+          .isEqualTo("/ctx/api/auth/renew");
+      assertThat(filter.getAuthentication("token", request).isAuthenticated()).isTrue();
+    }
+
+    @Test
+    void onOtherEndpoint_throws() {
+      MockHttpServletRequest request = renewRequest("/v1/users");
+
+      assertThatThrownBy(() -> filter.getAuthentication("token", request))
+          .isInstanceOf(AuthenticationServiceException.class)
+          .hasMessageContaining("Refresh token is only allowed");
+    }
+
+    @Test
+    void onRenewWithUnknownPrefix_throws() {
+      // without a matching context or servlet path, /api/auth/renew is a different endpoint
+      MockHttpServletRequest request = renewRequest("/api/auth/renew");
+
+      assertThatThrownBy(() -> filter.getAuthentication("token", request))
+          .isInstanceOf(AuthenticationServiceException.class);
+    }
+
+    @Test
+    void withoutCookie_throws() {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", "/auth/renew");
+
+      assertThatThrownBy(() -> filter.getAuthentication("token", request))
+          .isInstanceOf(AuthenticationServiceException.class);
     }
   }
 }

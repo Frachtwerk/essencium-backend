@@ -106,6 +106,7 @@ public class AuthenticationController {
   public TokenResponse postLogin(
       @RequestBody @Validated LoginRequest login,
       @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
+      HttpServletRequest request,
       HttpServletResponse response) {
     try {
       // Authenticate using username and password
@@ -124,10 +125,11 @@ public class AuthenticationController {
                   .toEssenciumUserDetails(),
               userAgent);
 
-      // Store refresh token as cookie limited to renew endpoint
+      // Store refresh token as cookie limited to renew endpoint (including context and servlet
+      // path)
       Cookie cookie = new Cookie("refreshToken", refreshToken);
       cookie.setHttpOnly(true);
-      cookie.setPath("/auth/renew");
+      cookie.setPath(JwtTokenAuthenticationFilter.renewRequestUri(request));
       cookie.setMaxAge(appJwtProperties.getRefreshTokenExpiration());
       cookie.setDomain(appProperties.getDomain());
       cookie.setSecure(true);
