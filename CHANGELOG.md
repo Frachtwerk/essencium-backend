@@ -6,7 +6,7 @@
 
 ### 🐞 Bug Fixes
 
-- `GET /auth/oauth-registrations` and the logout of OAuth2 users no longer fail for a client registration without a matching `provider` entry; the global defaults and the given redirect URL are used.
+- `GET /auth/oauth-registrations` and the logout of OAuth2 users no longer fail for a client registration without a matching `provider` entry or if the `registration` or `provider` section is missing; the global defaults and the given redirect URL are used.
 
 ### 🧹 Refactoring
 

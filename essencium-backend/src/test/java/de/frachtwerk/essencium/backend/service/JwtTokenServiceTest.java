@@ -784,7 +784,7 @@ class JwtTokenServiceTest {
       jwtTokenService.logout(
           "Bearer " + token,
           URI.create("https://localhost/logout"),
-          mock(OAuth2ClientRegistrationProperties.class),
+          new OAuth2ClientRegistrationProperties(),
           response);
 
       verify(response).sendRedirect("https://localhost/logout");
