@@ -18,37 +18,7 @@
 version: 2
 updates:
   - package-ecosystem: maven
-    directory: "/essencium-backend/" # Location of package manifests
-    schedule:
-      interval: "daily"
-    groups:
-      patch-updates:
-        update-types:
-          - "patch"
-      minor-updates:
-        update-types:
-          - "minor"
-      major-updates:
-        update-types:
-          - "major"
-
-  - package-ecosystem: maven
-    directory: "/essencium-backend-development/" # Location of package manifests
-    schedule:
-      interval: "daily"
-    groups:
-      patch-updates:
-        update-types:
-          - "patch"
-      minor-updates:
-        update-types:
-          - "minor"
-      major-updates:
-        update-types:
-          - "major"
-
-  - package-ecosystem: maven
-    directory: "/essencium-backend-development-uuid/" # Location of package manifests
+    directory: "/" # Parent POM; its modules are included
     schedule:
       interval: "daily"
     groups:
