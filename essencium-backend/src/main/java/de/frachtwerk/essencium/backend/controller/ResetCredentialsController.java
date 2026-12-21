@@ -26,6 +26,7 @@ import de.frachtwerk.essencium.backend.model.dto.PasswordUpdateRequest;
 import de.frachtwerk.essencium.backend.service.AbstractUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.security.SecureRandom;
@@ -85,7 +86,8 @@ public class ResetCredentialsController<
   @PostMapping("/set-password")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @Operation(description = "Update the password of the user, who the given reset token belongs to")
-  public void setNewPassword(@RequestBody @NotNull final PasswordUpdateRequest setPasswordRequest) {
+  public void setNewPassword(
+      @Valid @RequestBody @NotNull final PasswordUpdateRequest setPasswordRequest) {
     userService.resetPasswordByToken(
         setPasswordRequest.verification(), setPasswordRequest.password());
   }

@@ -49,6 +49,12 @@ The `refreshToken` cookie now has the path `<context path><servlet path>/auth/re
 
 **Action required:** None for the default setup. If your code calls or overrides `AuthenticationController#postLogin`, add the new `HttpServletRequest` parameter.
 
+### `POST /v1/set-password` validates its request body
+
+A missing or empty reset token is rejected with 400, and the new password has to satisfy `@StrongPassword`, like for `PUT /v1/users/me/password`.
+
+**Action required:** Make sure your frontend shows the validation error when a user chooses a weak password.
+
 ### JSpecify instead of Jakarta `@NotNull` for nullness
 
 Essencium declares nullness with JSpecify. All packages except those with entities, DTOs, representations and configuration properties are `@NullMarked`: parameters and return values are non-null unless annotated with `@Nullable`. Jakarta `@NotNull` stays on entities, DTOs, configuration properties and controller parameters.

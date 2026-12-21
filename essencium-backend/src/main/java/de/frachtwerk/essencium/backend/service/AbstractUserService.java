@@ -139,6 +139,7 @@ public abstract class AbstractUserService<
   }
 
   public void resetPasswordByToken(final String token, final String newPassword) {
+    Objects.requireNonNull(token, "token must not be null");
     var userToUpdate =
         userRepository
             .findByPasswordResetToken(token)
