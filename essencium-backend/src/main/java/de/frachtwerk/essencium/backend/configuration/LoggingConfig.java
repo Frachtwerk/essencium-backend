@@ -21,8 +21,8 @@ package de.frachtwerk.essencium.backend.configuration;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -43,9 +43,9 @@ public class LoggingConfig implements WebMvcConfigurer {
 
     @Override
     public boolean preHandle(
-        final @NotNull HttpServletRequest request,
-        final @NotNull HttpServletResponse response,
-        final @NotNull Object handler) {
+        final HttpServletRequest request,
+        final HttpServletResponse response,
+        final Object handler) {
       var requestId = UUID.randomUUID().toString();
       MDC.put(REQUEST_IDENTIFIER_KEY, requestId);
       return true;
@@ -53,10 +53,10 @@ public class LoggingConfig implements WebMvcConfigurer {
 
     @Override
     public void afterCompletion(
-        final @NotNull HttpServletRequest request,
-        final @NotNull HttpServletResponse response,
-        final @NotNull Object handler,
-        final Exception ex) {
+        final HttpServletRequest request,
+        final HttpServletResponse response,
+        final Object handler,
+        final @Nullable Exception ex) {
       MDC.remove(REQUEST_IDENTIFIER_KEY);
     }
   }

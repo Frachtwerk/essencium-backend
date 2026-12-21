@@ -20,9 +20,8 @@
 package de.frachtwerk.essencium.backend.util;
 
 import de.frachtwerk.essencium.backend.model.exception.InvalidInputException;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 public final class StringUtils {
 
@@ -40,8 +39,7 @@ public final class StringUtils {
 
   private StringUtils() {}
 
-  @NotNull
-  public static String getFileType(@NotNull final String path) {
+  public static String getFileType(final String path) {
     var typeSeparatorIndex = path.lastIndexOf(".");
 
     if (typeSeparatorIndex > 0) {
@@ -51,15 +49,15 @@ public final class StringUtils {
     }
   }
 
-  public static boolean isValidEmailAddress(String email) {
+  public static boolean isValidEmailAddress(@Nullable String email) {
     if (email == null || email.isBlank()) {
       return false;
     }
     return Pattern.matches(EMAIL_REGEX, email);
   }
 
-  public static String[] parseFirstLastName(@Nullable String combinedName) {
-    final var parsedName = new String[2];
+  public static @Nullable String[] parseFirstLastName(@Nullable String combinedName) {
+    final var parsedName = new @Nullable String[2];
 
     if (combinedName == null) {
       return parsedName;

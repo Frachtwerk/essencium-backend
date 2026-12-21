@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.controller.advice;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record FieldErrorResponse(String field, String message) {}
+public record FieldErrorResponse(String field, @Nullable String message) {}

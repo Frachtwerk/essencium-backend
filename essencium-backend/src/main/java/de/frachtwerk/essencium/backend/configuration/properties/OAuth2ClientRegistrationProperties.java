@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.configuration.properties;
 
 import de.frachtwerk.essencium.backend.configuration.properties.embedded.UserRoleMapping;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,13 +54,13 @@ public class OAuth2ClientRegistrationProperties {
   /**
    * Client registrations keyed by registration id (e.g. {@code google}). See {@link Registration}.
    */
-  private Map<String, Registration> registration;
+  private Map<String, Registration> registration = new HashMap<>();
 
   /**
    * OAuth2 providers keyed by provider id, referenced by the registrations. See {@link
    * ClientProvider}.
    */
-  private Map<String, ClientProvider> provider;
+  private Map<String, ClientProvider> provider = new HashMap<>();
 
   /**
    * A single OAuth2 client registration (the credentials/parameters this application uses to

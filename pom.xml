@@ -66,6 +66,8 @@
         <jjwt.version>0.13.0</jjwt.version>
         <sentry.version>8.69.0</sentry.version>
         <xliff2.version>1.48.0</xliff2.version>
+        <error-prone.version>2.54.0</error-prone.version>
+        <nullaway.version>0.14.4</nullaway.version>
         <zxcvbn.version>1.9.0</zxcvbn.version>
         <h2.version>2.5.252</h2.version>
         <postgresql.version>42.7.15</postgresql.version>

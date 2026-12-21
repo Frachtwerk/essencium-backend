@@ -45,7 +45,8 @@ public class UserStateService<USER extends AbstractBaseUser<ID>, ID extends Seri
   public Optional<USER> fetchOriginalUserState(USER user) {
     try {
       entityManager.clear();
-      USER originalUser = baseUserRepository.findById(user.getId()).orElse(null);
+      USER originalUser =
+          baseUserRepository.findById(Objects.requireNonNull(user.getId())).orElse(null);
 
       if (Objects.nonNull(originalUser)) {
         entityManager.detach(originalUser);

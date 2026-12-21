@@ -746,6 +746,51 @@ class JwtTokenServiceTest {
     }
 
     @Test
+    @DisplayName("Logout of an OAuth2 user without client registration uses the given redirect URI")
+    void logoutWithoutClientRegistration() throws IOException {
+      SecretKey secretKey = Jwts.SIG.HS512.key().build();
+      UserStub user =
+          UserStub.builder()
+              .id(1L)
+              .email(RandomStringUtils.secure().nextAlphabetic(5, 10) + "@frachtwerk.de")
+              .firstName(RandomStringUtils.secure().nextAlphabetic(5, 10))
+              .lastName(RandomStringUtils.secure().nextAlphabetic(5, 10))
+              .source("unknown")
+              .build();
+      SessionToken sessionToken =
+          SessionToken.builder()
+              .id(UUID.randomUUID())
+              .key(secretKey)
+              .username(user.getUsername())
+              .type(SessionTokenType.ACCESS)
+              .build();
+      String token =
+          Jwts.builder()
+              .header()
+              .keyId(String.valueOf(sessionToken.getId()))
+              .type(SessionTokenType.ACCESS.name())
+              .and()
+              .issuer(appConfigJwtProperties.getIssuer())
+              .subject(user.getUsername())
+              .signWith(secretKey)
+              .claim(CLAIM_UID, 42L)
+              .compact();
+      when(sessionTokenKeyLocator.locate(any())).thenReturn(secretKey);
+      when(sessionTokenRepository.getReferenceById(sessionToken.getId())).thenReturn(sessionToken);
+      when(userService.loadUserByUsername(any())).thenReturn(user);
+
+      HttpServletResponse response = mock(HttpServletResponse.class);
+
+      jwtTokenService.logout(
+          "Bearer " + token,
+          URI.create("https://localhost/logout"),
+          new OAuth2ClientRegistrationProperties(),
+          response);
+
+      verify(response).sendRedirect("https://localhost/logout");
+    }
+
+    @Test
     @DisplayName("Logout with error on setting redirect URI should not throw an exception")
     void logoutWithInvalidRedirectUri() {
       SecretKey secretKey = Jwts.SIG.HS512.key().build();

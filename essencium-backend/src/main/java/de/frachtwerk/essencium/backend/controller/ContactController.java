@@ -29,6 +29,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
@@ -50,7 +51,7 @@ public class ContactController<ID extends Serializable> {
 
   private final ContactMailService<EssenciumUserDetails<ID>, ID> contactService;
 
-  public ContactController(@NotNull final ContactMailService contactService) {
+  public ContactController(final ContactMailService contactService) {
     this.contactService = contactService;
   }
 
@@ -58,7 +59,8 @@ public class ContactController<ID extends Serializable> {
   @Operation(description = "As a logged in user, send a certain message to the given address")
   public void sendContactRequest(
       @RequestBody @NotNull @Valid final ContactRequestDto contactRequest,
-      @Parameter(hidden = true) @AuthenticationPrincipal final EssenciumUserDetails<ID> user) {
+      @Parameter(hidden = true) @AuthenticationPrincipal
+          final @Nullable EssenciumUserDetails<ID> user) {
 
     contactService.sendContactRequest(contactRequest, user);
   }

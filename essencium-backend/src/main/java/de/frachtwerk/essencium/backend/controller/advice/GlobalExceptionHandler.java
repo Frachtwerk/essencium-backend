@@ -32,7 +32,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.Ordered;
@@ -271,9 +270,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @Override
   protected ResponseEntity<Object> handleMethodArgumentNotValid(
       MethodArgumentNotValidException exception,
-      @NonNull HttpHeaders headers,
-      @NonNull HttpStatusCode status,
-      @NonNull WebRequest request) {
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
     List<FieldErrorResponse> fieldErrors =
         exception.getBindingResult().getFieldErrors().stream()
             .map(error -> new FieldErrorResponse(error.getField(), error.getDefaultMessage()))
@@ -285,9 +284,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @Override
   protected ResponseEntity<Object> handleHandlerMethodValidationException(
       HandlerMethodValidationException exception,
-      @NonNull HttpHeaders headers,
-      @NonNull HttpStatusCode status,
-      @NonNull WebRequest request) {
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
     List<FieldErrorResponse> fieldErrors =
         exception.getParameterValidationResults().stream().flatMap(this::toFieldErrors).toList();
 
@@ -296,11 +295,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @Override
   protected @Nullable ResponseEntity<Object> handleExceptionInternal(
-      @NonNull Exception exception,
+      Exception exception,
       @Nullable Object body,
-      @NonNull HttpHeaders headers,
-      @NonNull HttpStatusCode statusCode,
-      @NonNull WebRequest request) {
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     HttpServletResponse response = ((ServletWebRequest) request).getResponse();
 
     if (response != null && response.isCommitted()) {

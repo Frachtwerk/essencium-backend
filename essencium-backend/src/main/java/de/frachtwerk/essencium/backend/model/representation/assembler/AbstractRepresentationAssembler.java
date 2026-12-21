@@ -20,8 +20,7 @@
 package de.frachtwerk.essencium.backend.model.representation.assembler;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseModel;
-import lombok.NonNull;
 
 public abstract class AbstractRepresentationAssembler<M extends AbstractBaseModel, OUT> {
-  public abstract @NonNull OUT toModel(@NonNull M entity);
+  public abstract OUT toModel(M entity);
 }

@@ -38,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.kaczmarzyk.spring.data.jpa.web.SpecificationArgumentResolver;
 import net.kaczmarzyk.spring.data.jpa.web.Utils;
 import net.kaczmarzyk.spring.data.jpa.web.WebRequestProcessingContext;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.support.AbstractApplicationContext;
 import org.springframework.core.MethodParameter;
 import org.springframework.data.jpa.domain.Specification;
@@ -69,11 +70,11 @@ public class AccessAwareSpecArgResolver<
   }
 
   @Override
-  public Object resolveArgument(
+  public @Nullable Object resolveArgument(
       MethodParameter parameter,
-      ModelAndViewContainer mavContainer,
+      @Nullable ModelAndViewContainer mavContainer,
       NativeWebRequest webRequest,
-      WebDataBinderFactory binderFactory)
+      @Nullable WebDataBinderFactory binderFactory)
       throws Exception {
     // default Specification
     @SuppressWarnings("unchecked")
@@ -92,7 +93,7 @@ public class AccessAwareSpecArgResolver<
     return base;
   }
 
-  public Object getRestrictionSpec(
+  public @Nullable Object getRestrictionSpec(
       MethodParameter parameter, NativeWebRequest webRequest, List<Specification<Object>> baseList)
       throws Exception {
     // annotation on the method whose parameter should be resolved
@@ -117,38 +118,44 @@ public class AccessAwareSpecArgResolver<
         Level level = getLevel(parameter);
         log.trace("Found annotations on level {}.", level);
 
-        OwnershipSpec spec = getAnnotation(parameter, OwnershipSpec.class, level);
-        if (spec != null) {
-          log.trace("Found {}.", OwnershipSpec.class.getSimpleName());
-          factory.addSpec(spec);
-        }
-        OwnershipSpec.And and = getAnnotation(parameter, OwnershipSpec.And.class, level);
-        if (and != null) {
-          log.trace("Found {}.", OwnershipSpec.And.class.getSimpleName());
-          factory.addSpec(and);
-        }
-        OwnershipSpec.Or or = getAnnotation(parameter, OwnershipSpec.Or.class, level);
-        if (or != null) {
-          log.trace("Found {}.", OwnershipSpec.Or.class.getSimpleName());
-          factory.addSpec(or);
-        }
-        OwnershipSpec.Disjunction dis =
-            getAnnotation(parameter, OwnershipSpec.Disjunction.class, level);
-        if (dis != null) {
-          log.trace("Found {}.", OwnershipSpec.Disjunction.class.getSimpleName());
-          factory.addSpec(dis);
-        }
-        OwnershipSpec.Conjunction con =
-            getAnnotation(parameter, OwnershipSpec.Conjunction.class, level);
-        if (con != null) {
-          log.trace("Found {}.", OwnershipSpec.Conjunction.class.getSimpleName());
-          factory.addSpec(con);
-        }
+        addOwnershipSpecs(parameter, level, factory);
 
         return accumulateSpecs(parameter, baseList);
       }
     }
     return null;
+  }
+
+  private void addOwnershipSpecs(
+      MethodParameter parameter, Level level, SpecAnnotationFactory<AUTHUSER, ID> factory)
+      throws Exception {
+    OwnershipSpec spec = getAnnotation(parameter, OwnershipSpec.class, level);
+    if (spec != null) {
+      log.trace("Found {}.", OwnershipSpec.class.getSimpleName());
+      factory.addSpec(spec);
+    }
+    OwnershipSpec.And and = getAnnotation(parameter, OwnershipSpec.And.class, level);
+    if (and != null) {
+      log.trace("Found {}.", OwnershipSpec.And.class.getSimpleName());
+      factory.addSpec(and);
+    }
+    OwnershipSpec.Or or = getAnnotation(parameter, OwnershipSpec.Or.class, level);
+    if (or != null) {
+      log.trace("Found {}.", OwnershipSpec.Or.class.getSimpleName());
+      factory.addSpec(or);
+    }
+    OwnershipSpec.Disjunction dis =
+        getAnnotation(parameter, OwnershipSpec.Disjunction.class, level);
+    if (dis != null) {
+      log.trace("Found {}.", OwnershipSpec.Disjunction.class.getSimpleName());
+      factory.addSpec(dis);
+    }
+    OwnershipSpec.Conjunction con =
+        getAnnotation(parameter, OwnershipSpec.Conjunction.class, level);
+    if (con != null) {
+      log.trace("Found {}.", OwnershipSpec.Conjunction.class.getSimpleName());
+      factory.addSpec(con);
+    }
   }
 
   enum Level {
@@ -158,7 +165,7 @@ public class AccessAwareSpecArgResolver<
     NONE
   }
 
-  private <T extends Annotation> T getAnnotation(
+  private <T extends Annotation> @Nullable T getAnnotation(
       MethodParameter parameter, Class<T> annotationClass) {
     T annotation = parameter.getMethodAnnotation(annotationClass);
     final Class<?> containingClass = parameter.getContainingClass();
@@ -217,13 +224,13 @@ public class AccessAwareSpecArgResolver<
   private boolean isRestrictionApplyingToUser(
       String[] rights, String[] roles, final AUTHUSER user) {
     return Arrays.stream(roles)
-            .anyMatch(role -> user.getRoles().stream().anyMatch(r -> r.getAuthority().equals(role)))
+            .anyMatch(role -> user.getRoles().stream().anyMatch(r -> role.equals(r.getAuthority())))
         || Stream.of(rights)
             .anyMatch(r ->
                 user.getRights().stream().map(GrantedAuthority::getAuthority).anyMatch(r::equals));
   }
 
-  private <T extends Annotation> T getAnnotation(
+  private <T extends Annotation> @Nullable T getAnnotation(
       MethodParameter parameter, Class<T> annotationClass, Level level) {
     return switch (level) {
       case PARAMETER -> parameter.getMethodAnnotation(annotationClass);
@@ -236,7 +243,8 @@ public class AccessAwareSpecArgResolver<
     };
   }
 
-  private Object accumulateSpecs(MethodParameter parameter, List<Specification<Object>> specs) {
+  private @Nullable Object accumulateSpecs(
+      MethodParameter parameter, List<Specification<Object>> specs) {
     // accumulate all Specifications
     if (specs.isEmpty()) {
       return null;

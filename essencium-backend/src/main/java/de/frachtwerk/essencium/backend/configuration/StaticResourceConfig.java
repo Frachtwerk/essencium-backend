@@ -20,8 +20,8 @@
 package de.frachtwerk.essencium.backend.configuration;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.context.annotation.Configuration;
@@ -58,11 +58,11 @@ public class StaticResourceConfig implements WebMvcConfigurer {
     }
 
     @Override
-    public Resource resolveResource(
-        HttpServletRequest request,
-        @NotNull String requestPath,
-        @NotNull List<? extends Resource> locations,
-        @NotNull ResourceResolverChain chain) {
+    public @Nullable Resource resolveResource(
+        @Nullable HttpServletRequest request,
+        String requestPath,
+        List<? extends Resource> locations,
+        ResourceResolverChain chain) {
       final Resource resolvedResource =
           super.resolveResource(request, requestPath, locations, chain);
       return resolvedResource != null && resolvedResource.exists()

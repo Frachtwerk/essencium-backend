@@ -27,7 +27,6 @@ import de.frachtwerk.essencium.backend.test.integration.IntegrationTestApplicati
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.TestUser;
 import de.frachtwerk.essencium.backend.test.integration.app.repository.TestBaseUserRepository;
 import de.frachtwerk.essencium.backend.test.integration.util.AbstractEssenciumIntegrationTest;
-import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -104,7 +103,7 @@ class AbstractBaseModelIntegrationTest extends AbstractEssenciumIntegrationTest 
     assertThat(updatedTestEntity.getCreatedAt()).isEqualTo(initialCreatedAt);
   }
 
-  private TestUser saveEntity(@NotNull TestUser toSave) {
+  private TestUser saveEntity(TestUser toSave) {
     TestUser saved = repository.save(toSave);
     savedTestEntities.add(saved);
 

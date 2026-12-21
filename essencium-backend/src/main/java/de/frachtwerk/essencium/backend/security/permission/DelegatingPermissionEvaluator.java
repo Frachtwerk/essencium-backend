@@ -21,6 +21,7 @@ package de.frachtwerk.essencium.backend.security.permission;
 
 import java.io.Serializable;
 import java.util.Collection;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.access.PermissionEvaluator;
@@ -51,7 +52,7 @@ public class DelegatingPermissionEvaluator implements PermissionEvaluator {
 
   @Override
   public boolean hasPermission(
-      Authentication authentication, Object targetDomainObject, Object permission) {
+      Authentication authentication, @Nullable Object targetDomainObject, Object permission) {
     return findEvaluator(targetDomainObject)
         .hasPermission(authentication, targetDomainObject, permission);
   }
@@ -63,7 +64,7 @@ public class DelegatingPermissionEvaluator implements PermissionEvaluator {
         .hasPermission(authentication, targetId, targetType, permission);
   }
 
-  private PermissionEvaluator findEvaluator(Object targetEntity) {
+  private PermissionEvaluator findEvaluator(@Nullable Object targetEntity) {
     if (targetEntity == null) {
       return noopPermissionEvaluator;
     }

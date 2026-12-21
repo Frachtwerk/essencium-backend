@@ -26,14 +26,14 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.Locale;
-import lombok.NonNull;
+import java.util.Objects;
 import net.kaczmarzyk.spring.data.jpa.utils.Converter;
 import net.kaczmarzyk.spring.data.jpa.utils.QueryContext;
 import org.apache.commons.lang3.ArrayUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
 
 public class LikeConcatenated<T> implements Specification<T> {
@@ -46,7 +46,10 @@ public class LikeConcatenated<T> implements Specification<T> {
   private final QueryContext queryContext;
 
   public LikeConcatenated(
-      QueryContext queryContext, String path, String[] httpParamValues, Converter converter) {
+      QueryContext queryContext,
+      String path,
+      String @Nullable [] httpParamValues,
+      Converter converter) {
     if (httpParamValues == null || httpParamValues.length < 1) {
       throw new InvalidInputException();
     }
@@ -57,10 +60,7 @@ public class LikeConcatenated<T> implements Specification<T> {
   }
 
   @Override
-  public Predicate toPredicate(
-      @NonNull @NotNull Root<T> root,
-      @NonNull @NotNull CriteriaQuery<?> query,
-      @NotNull CriteriaBuilder cb) {
+  public Predicate toPredicate(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
     String[] pathElements = this.path.split(",");
 
     String[] reversedPathElements = Arrays.copyOf(pathElements, pathElements.length);
@@ -87,7 +87,7 @@ public class LikeConcatenated<T> implements Specification<T> {
   }
 
   private Expression<String> createConcatenatedPathExpression(
-      @NotNull Root<T> root, CriteriaBuilder cb, String[] pathElements) {
+      Root<T> root, CriteriaBuilder cb, String[] pathElements) {
     Expression<String> exp = this.path(root, pathElements[0]);
     String[] pathElementsTail = Arrays.copyOfRange(pathElements, 1, pathElements.length);
 
@@ -113,7 +113,7 @@ public class LikeConcatenated<T> implements Specification<T> {
         expr = expr.get(field);
       }
     }
-    return (Path<F>) expr;
+    return (Path<F>) Objects.requireNonNull(expr);
   }
 
   @Override

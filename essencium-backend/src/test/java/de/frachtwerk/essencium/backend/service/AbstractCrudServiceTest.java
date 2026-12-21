@@ -25,7 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import de.frachtwerk.essencium.backend.model.SequenceIdModel;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.repository.BaseRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -210,23 +209,23 @@ class AbstractCrudServiceTest {
     private final Map<String, Object> callMap;
 
     TestImpl(
-        @NotNull final BaseRepository<TestSequenceIdModel, Long> repository,
-        @NotNull final Map<String, Object> mockMap,
-        @NotNull final Map<String, Object> callMap) {
+        final BaseRepository<TestSequenceIdModel, Long> repository,
+        final Map<String, Object> mockMap,
+        final Map<String, Object> callMap) {
       super(repository);
       this.mockMap = mockMap;
       this.callMap = callMap;
     }
 
     @Override
-    protected @NotNull List<TestSequenceIdModel> getAllPostProcessing(
-        @NotNull List<TestSequenceIdModel> allEntities) {
+    protected List<TestSequenceIdModel> getAllPostProcessing(
+        List<TestSequenceIdModel> allEntities) {
       callMap.put("getAllPostProcessing", allEntities);
       return (List<TestSequenceIdModel>) mockMap.get("getAllPostProcessing");
     }
 
     @Override
-    protected @NotNull Pageable getAllPreProcessing(final @NotNull Pageable pageable) {
+    protected Pageable getAllPreProcessing(final Pageable pageable) {
       callMap.put("getAllPagedPreProcessing", pageable);
       return (Pageable) mockMap.get("getAllPagedPreProcessing");
     }
@@ -239,82 +238,75 @@ class AbstractCrudServiceTest {
     }
 
     @Override
-    protected @NotNull Page<TestSequenceIdModel> getAllPostProcessing(
-        final @NotNull Page<TestSequenceIdModel> page) {
+    protected Page<TestSequenceIdModel> getAllPostProcessing(final Page<TestSequenceIdModel> page) {
       callMap.put("getAllPagedPostProcessing", page);
       return (Page<TestSequenceIdModel>) mockMap.get("getAllPagedPostProcessing");
     }
 
     @Override
-    protected @NotNull Long getByIdPreProcessing(final @NotNull Long id) {
+    protected Long getByIdPreProcessing(final Long id) {
       callMap.put("getByIdPreProcessing", id);
       return (Long) mockMap.get("getByIdPreProcessing");
     }
 
     @Override
-    protected @NotNull AbstractCrudServiceTest.TestSequenceIdModel getByIdPostProcessing(
-        final @NotNull AbstractCrudServiceTest.TestSequenceIdModel entity) {
+    protected AbstractCrudServiceTest.TestSequenceIdModel getByIdPostProcessing(
+        final AbstractCrudServiceTest.TestSequenceIdModel entity) {
       callMap.put("getByIdPostProcessing", entity);
       return (TestSequenceIdModel) mockMap.get("getByIdPostProcessing");
     }
 
-    @NotNull
     @Override
     protected <E extends String> AbstractCrudServiceTest.TestSequenceIdModel createPreProcessing(
-        @NotNull final E entity) {
+        final E entity) {
       callMap.put("createPreProcessing", entity);
       return (TestSequenceIdModel) mockMap.get("createPreProcessing");
     }
 
-    @NotNull
     @Override
     protected AbstractCrudServiceTest.TestSequenceIdModel createPostProcessing(
-        final @NotNull AbstractCrudServiceTest.TestSequenceIdModel saved) {
+        final AbstractCrudServiceTest.TestSequenceIdModel saved) {
       callMap.put("createPostProcessing", saved);
       return (TestSequenceIdModel) mockMap.get("createPostProcessing");
     }
 
-    @NotNull
     @Override
     protected <E extends String> AbstractCrudServiceTest.TestSequenceIdModel updatePreProcessing(
-        final @NotNull Long id, @NotNull final E entity) {
+        final Long id, final E entity) {
       callMap.put("updatePreProcessing_id", id);
       callMap.put("updatePreProcessing_entity", entity);
       return (TestSequenceIdModel) mockMap.get("updatePreProcessing");
     }
 
-    @NotNull
     @Override
     protected AbstractCrudServiceTest.TestSequenceIdModel updatePostProcessing(
-        final @NotNull AbstractCrudServiceTest.TestSequenceIdModel saved) {
+        final AbstractCrudServiceTest.TestSequenceIdModel saved) {
       callMap.put("updatePostProcessing", saved);
       return (TestSequenceIdModel) mockMap.get("updatePostProcessing");
     }
 
-    @NotNull
     @Override
     protected AbstractCrudServiceTest.TestSequenceIdModel patchPreProcessing(
-        final @NotNull Long id, final @NotNull Map<String, Object> fieldUpdates) {
+        final Long id, final Map<String, Object> fieldUpdates) {
       callMap.put("patchPreProcessing_id", id);
       callMap.put("patchPreProcessing_entity", fieldUpdates);
       return (TestSequenceIdModel) mockMap.get("patchPreProcessing");
     }
 
-    @NotNull
     @Override
     protected AbstractCrudServiceTest.TestSequenceIdModel patchPostProcessing(
-        final @NotNull AbstractCrudServiceTest.TestSequenceIdModel saved) {
+        final AbstractCrudServiceTest.TestSequenceIdModel saved) {
       callMap.put("patchPostProcessing", saved);
       return (TestSequenceIdModel) mockMap.get("patchPostProcessing");
     }
 
     @Override
-    public void deletePreProcessing(final @NotNull Long id) {
+    public void deletePreProcessing(final Long id) {
       callMap.put("deleteById", id);
     }
 
     @Override
-    protected void deletePostProcessing(@NotNull Long id) {
+    protected void deletePostProcessing(Long id) {
       callMap.put("deletePostProcessing", id);
     }
   }

@@ -48,6 +48,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -129,13 +130,13 @@ public class OAuth2SuccessHandler<
 
         if (!user.isEnabled()) {
           response.sendError(401);
-          redirectHandler.onAuthenticationSuccess(request, response, null);
+          redirectHandler.onAuthenticationSuccess(request, response, authentication);
           return;
         }
 
         log.info("got successful oauth login for {}", userInfo.getUsername());
 
-        HashMap<String, Object> patch =
+        HashMap<String, @Nullable Object> patch =
             getPatchMap(oAuth2AuthenticationToken, userInfo, clientProvider);
         userService.patch(Objects.requireNonNull(user.getId()), patch);
         redirectHandler.setToken(
@@ -168,11 +169,11 @@ public class OAuth2SuccessHandler<
     }
   }
 
-  private HashMap<String, Object> getPatchMap(
+  private HashMap<String, @Nullable Object> getPatchMap(
       OAuth2AuthenticationToken oAuth2AuthenticationToken,
       UserInfoEssentials userInfo,
       OAuth2ClientRegistrationProperties.ClientProvider clientProvider) {
-    HashMap<String, Object> patch = new HashMap<>();
+    HashMap<String, @Nullable Object> patch = new HashMap<>();
 
     patch.put("firstName", userInfo.getFirstName());
     patch.put("lastName", userInfo.getLastName());
@@ -198,11 +199,13 @@ public class OAuth2SuccessHandler<
 
   @Setter
   static class RedirectHandler extends SimpleUrlAuthenticationSuccessHandler {
-    private String token;
+    private @Nullable String token;
 
     @Override
     protected String determineTargetUrl(
-        HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        HttpServletRequest request,
+        HttpServletResponse response,
+        @Nullable Authentication authentication) {
       String baseUrl = super.determineTargetUrl(request, response, authentication);
       if (token != null) {
         return String.format("%s?token=%s", baseUrl, token);
@@ -224,7 +227,8 @@ public class OAuth2SuccessHandler<
         String firstName = (principal).getUserInfo().getGivenName();
         String lastName = (principal).getUserInfo().getFamilyName();
         if (Objects.isNull(firstName) || Objects.isNull(lastName)) {
-          String[] name = StringUtils.parseFirstLastName(principal.getAttribute(OIDC_NAME_ATTR));
+          @Nullable String[] name =
+              StringUtils.parseFirstLastName(principal.getAttribute(OIDC_NAME_ATTR));
           userInfo.setFirstName(name[0]);
           userInfo.setLastName(name[1]);
         } else {

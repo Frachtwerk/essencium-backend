@@ -38,6 +38,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -133,7 +134,7 @@ public class TokenInvalidationService<USER extends AbstractBaseUser<ID>, ID exte
 
   @Transactional
   public void invalidateTokensForRole(
-      String roleName, Role roleToSave, ApiTokenStatus apiTokenStatus) {
+      String roleName, @Nullable Role roleToSave, ApiTokenStatus apiTokenStatus) {
     Role currentRole = roleRepository.findByName(roleName);
     if (Objects.nonNull(roleToSave)
         && Objects.nonNull(currentRole)
@@ -165,7 +166,7 @@ public class TokenInvalidationService<USER extends AbstractBaseUser<ID>, ID exte
 
   @Transactional
   public void invalidateTokensForRight(
-      String rightName, Right rightToSave, ApiTokenStatus apiTokenStatus) {
+      String rightName, @Nullable Right rightToSave, ApiTokenStatus apiTokenStatus) {
     Right currentRight = rightRepository.findByAuthority(rightName);
     if (Objects.nonNull(rightToSave) && Objects.nonNull(currentRight)) {
       log.info(
@@ -194,7 +195,7 @@ public class TokenInvalidationService<USER extends AbstractBaseUser<ID>, ID exte
     apiTokenRepository.deleteAllByIdInBatch(allByRightName);
   }
 
-  public boolean hasRelevantChanges(USER originalUser, USER currentUser) {
+  public boolean hasRelevantChanges(@Nullable USER originalUser, @Nullable USER currentUser) {
     if (Objects.nonNull(originalUser) && Objects.nonNull(currentUser)) {
       return !Objects.equals(originalUser.getEmail(), currentUser.getEmail())
           || !Objects.equals(originalUser.getLocale(), currentUser.getLocale())

@@ -20,14 +20,13 @@
 package de.frachtwerk.essencium.backend.model.serialization;
 
 import de.frachtwerk.essencium.backend.model.TranslationFileType;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TranslationFileTypeEnumConverter implements Converter<String, TranslationFileType> {
   @Override
-  public TranslationFileType convert(@NotNull String s) {
+  public TranslationFileType convert(String s) {
     return TranslationFileType.from(s);
   }
 }

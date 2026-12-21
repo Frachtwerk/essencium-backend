@@ -22,6 +22,7 @@ package de.frachtwerk.essencium.backend.repository;
 import de.frachtwerk.essencium.backend.model.Role;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -30,7 +31,7 @@ import org.springframework.stereotype.Repository;
 public interface RoleRepository
     extends JpaRepository<Role, String>, JpaSpecificationExecutor<Role> {
 
-  Role findByName(String name);
+  @Nullable Role findByName(String name);
 
   Optional<Role> findByIsDefaultRoleIsTrue();
 

@@ -24,6 +24,7 @@ import de.frachtwerk.essencium.backend.security.BasicApplicationRight;
 import de.frachtwerk.essencium.backend.service.RoleService;
 import java.io.Serializable;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -45,7 +46,7 @@ public class RolePermissionEvaluator implements EntityPermissionEvaluator {
    * @PreAuthorize("hasPermission(#role,'update')")</code>)
    */
   @Override
-  public boolean hasPermission(Authentication auth, Object target, Object permission) {
+  public boolean hasPermission(Authentication auth, @Nullable Object target, Object permission) {
 
     if (!(target instanceof Role role)) {
       return false;
@@ -81,7 +82,7 @@ public class RolePermissionEvaluator implements EntityPermissionEvaluator {
 
   private static boolean has(Authentication auth, BasicApplicationRight right) {
     return auth.getAuthorities().stream()
-        .anyMatch(a -> a.getAuthority().equals(right.getAuthority()));
+        .anyMatch(a -> right.getAuthority().equals(a.getAuthority()));
   }
 
   /* ------------------------------------------------------------------ */

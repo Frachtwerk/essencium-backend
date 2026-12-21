@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.configuration;
 
 import de.frachtwerk.essencium.backend.model.dto.EssenciumUserDetails;
 import de.frachtwerk.essencium.backend.util.EssenciumUserUtil;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Optional;
 import org.springframework.context.annotation.Configuration;
@@ -34,7 +33,6 @@ public class AuditingConfig implements AuditorAware<String> {
 
   AuditingConfig() {}
 
-  @NotNull
   @Override
   public Optional<String> getCurrentAuditor() {
     Optional<EssenciumUserDetails<Serializable>> essenciumUserDetails =

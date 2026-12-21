@@ -21,20 +21,20 @@ package de.frachtwerk.essencium.backend.service.translation;
 
 import de.frachtwerk.essencium.backend.model.Translation;
 import de.frachtwerk.essencium.backend.model.exception.TranslationFileException;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.InputStream;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import net.sf.okapi.lib.xliff2.core.StartFileData;
 import net.sf.okapi.lib.xliff2.core.StartXliffData;
 import net.sf.okapi.lib.xliff2.core.Unit;
 import net.sf.okapi.lib.xliff2.reader.Event;
 import net.sf.okapi.lib.xliff2.reader.XLIFFReader;
 import net.sf.okapi.lib.xliff2.reader.XLIFFReaderException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 
@@ -43,7 +43,9 @@ public class XliffParser implements TranslationFileParser {
 
   @Override
   public Collection<Translation> parse(final InputStream fileStream, final Locale targetLocale) {
-    return parse(fileStream).get(Locale.forLanguageTag(targetLocale.getLanguage()));
+    return Objects.requireNonNull(
+        parse(fileStream).get(Locale.forLanguageTag(targetLocale.getLanguage())),
+        () -> "No translations found for locale " + targetLocale);
   }
 
   public Map<Locale, Collection<Translation>> parse(final InputStream fileStream) {
@@ -59,12 +61,12 @@ public class XliffParser implements TranslationFileParser {
   private static class XliffParsingUnit {
     private final XLIFFReader xliffReader;
 
-    Locale sourceLocale;
+    @Nullable Locale sourceLocale;
     @Nullable Locale targetLocale;
 
     final Map<Locale, Collection<Translation>> translationMap = new HashMap<>();
 
-    private XliffParsingUnit(@NotNull final XLIFFReader xliffReader) {
+    private XliffParsingUnit(final XLIFFReader xliffReader) {
       this.xliffReader = xliffReader;
     }
 
@@ -109,7 +111,7 @@ public class XliffParser implements TranslationFileParser {
       }
     }
 
-    private void handleUnit(@NotNull final Unit unit) {
+    private void handleUnit(final Unit unit) {
       Assert.state(targetLocale != null, "Unit can not be parsed without valid target language!");
       var unitTag = unit.getId();
 
@@ -135,7 +137,7 @@ public class XliffParser implements TranslationFileParser {
           });
     }
 
-    private void putToTranslationMap(@NotNull final Translation translation) {
+    private void putToTranslationMap(final Translation translation) {
       var translationLocale = translation.getLocale();
       if (!translationMap.containsKey(translationLocale)) {
         translationMap.put(translationLocale, new LinkedList<>());
@@ -144,7 +146,6 @@ public class XliffParser implements TranslationFileParser {
       translationMap.get(translationLocale).add(translation);
     }
 
-    @NotNull
     private String createKey(@Nullable final String unitTag, @Nullable final String segmentTag) {
       var key = unitTag == null ? "" : unitTag.isBlank() ? "" : unitTag;
       key += segmentTag == null ? "" : segmentTag.isBlank() ? "" : "." + segmentTag;
@@ -152,7 +153,7 @@ public class XliffParser implements TranslationFileParser {
       return key;
     }
 
-    private void handleStartXliff(@NotNull final StartXliffData startXliffData) {
+    private void handleStartXliff(final StartXliffData startXliffData) {
       var srcLanguageString = startXliffData.getSourceLanguage();
       var targetLanguageString = startXliffData.getTargetLanguage();
 

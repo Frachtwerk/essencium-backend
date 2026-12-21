@@ -105,7 +105,7 @@ class ResourceBundleTranslationFileCreatorTest {
 
   @Test
   void createLocaleTranslationFile_nullLocale_returnsEmptyBytes() {
-    // @NotNull is a validation annotation only — no runtime enforcement; service returns empty list
+    // nullness annotations are not enforced at runtime; service returns empty list
     when(translationServiceMock.getTranslations(null)).thenReturn(Collections.emptyList());
 
     byte[] result = testSubject.createLocaleTranslationFile(null, false);

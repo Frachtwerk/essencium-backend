@@ -250,6 +250,8 @@ public abstract class AbstractAccessAwareController<
     return toRepresentation(service.testAccess(spec).update(id, input));
   }
 
+  // the values may be null, but @Nullable would change the OpenAPI schema of the request body
+  @SuppressWarnings("NullAway")
   @PatchMapping(value = "/{id}")
   @Parameter(
       in = ParameterIn.PATH,

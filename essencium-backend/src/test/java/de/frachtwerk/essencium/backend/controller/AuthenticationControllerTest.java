@@ -610,6 +610,21 @@ class AuthenticationControllerTest {
     verifyNoMoreInteractions(oAuth2ClientRegistrationPropertiesMock, appOAuth2PropertiesMock);
   }
 
+  @Test
+  void getRegistrationsWithoutProviderUsesDefaults() {
+    when(oAuth2ClientRegistrationPropertiesMock.getProvider()).thenReturn(Map.of());
+    when(oAuth2ClientRegistrationPropertiesMock.getRegistration())
+        .thenReturn(
+            Map.of("test", OAuth2ClientRegistrationProperties.Registration.builder().build()));
+    when(appOAuth2PropertiesMock.isEnabled()).thenReturn(true);
+    when(appOAuth2PropertiesMock.isAllowSignup()).thenReturn(true);
+    when(appOAuth2PropertiesMock.isUpdateRole()).thenReturn(false);
+
+    assertThat(authenticationController.getRegistrations().get("test"))
+        .containsEntry("allowSignup", true)
+        .containsEntry("updateRole", false);
+  }
+
   @Nested
   @DisplayName("logout")
   class LogoutTests {

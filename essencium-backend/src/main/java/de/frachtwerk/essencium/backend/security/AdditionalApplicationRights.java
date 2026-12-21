@@ -19,7 +19,6 @@
 
 package de.frachtwerk.essencium.backend.security;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -32,7 +31,7 @@ public enum AdditionalApplicationRights implements GrantedAuthority, EssenciumAp
   @Getter private final String authority;
   @Getter private final String description;
 
-  AdditionalApplicationRights(@NotNull final String authority, @NotNull final String description) {
+  AdditionalApplicationRights(final String authority, final String description) {
     this.authority = authority;
     this.description = description;
   }

@@ -51,7 +51,7 @@ public class DefaultRoleInitializer implements DataInitializer {
   protected final RightService rightService;
   protected final AdminRightRoleCache adminRightRoleCache;
 
-  protected Map<String, Right> rightCache;
+  protected Map<String, Right> rightCache = Map.of();
 
   @Override
   public int order() {
