@@ -29,7 +29,6 @@ import de.frachtwerk.essencium.backend.service.UserMailService;
 import de.frachtwerk.essencium.backend.test.integration.app.model.dto.TestBaseUserDto;
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.TestUser;
 import de.frachtwerk.essencium.backend.test.integration.app.repository.TestBaseUserRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -41,12 +40,12 @@ public class TestUserService
     extends AbstractUserService<TestUser, EssenciumUserDetails<Long>, Long, TestBaseUserDto> {
 
   protected TestUserService(
-      @NotNull TestBaseUserRepository userRepository,
-      @NotNull PasswordEncoder passwordEncoder,
-      @NotNull UserMailService userMailService,
-      @NotNull RoleService roleService,
-      @NotNull AdminRightRoleCache adminRightRoleCache,
-      @NotNull JwtTokenService jwtTokenService) {
+      TestBaseUserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      UserMailService userMailService,
+      RoleService roleService,
+      AdminRightRoleCache adminRightRoleCache,
+      JwtTokenService jwtTokenService) {
     super(
         userRepository,
         passwordEncoder,
@@ -57,8 +56,8 @@ public class TestUserService
   }
 
   @Override
-  protected @NotNull <E extends TestBaseUserDto> TestUser convertDtoToEntity(
-      @NotNull E entity, Optional<TestUser> currentEntityOpt) {
+  protected <E extends TestBaseUserDto> TestUser convertDtoToEntity(
+      E entity, Optional<TestUser> currentEntityOpt) {
     HashSet<Role> roles =
         entity.getRoles().stream()
             .map(roleService::getByName)

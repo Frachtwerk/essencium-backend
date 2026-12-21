@@ -21,13 +21,12 @@ package de.frachtwerk.essencium.backend.service;
 
 import io.sentry.Sentry;
 import io.sentry.protocol.Feedback;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.stereotype.Service;
 
 @Service
 public class FeedbackService {
 
-  public void sendFeedback(@NotNull Feedback feedback) {
+  public void sendFeedback(Feedback feedback) {
     Sentry.feedback().capture(feedback);
   }
 }

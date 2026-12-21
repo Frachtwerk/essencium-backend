@@ -21,7 +21,9 @@ package de.frachtwerk.essencium.backend.service;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseModel;
 import de.frachtwerk.essencium.backend.model.representation.assembler.AbstractRepresentationAssembler;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
+import org.springframework.lang.Contract;
 
 public interface AssemblingService<M extends AbstractBaseModel, OUT> {
 
@@ -31,7 +33,8 @@ public interface AssemblingService<M extends AbstractBaseModel, OUT> {
     return getAssembler().toModel(entity);
   }
 
-  default Page<OUT> toOutput(Page<M> page) {
+  @Contract("!null -> !null")
+  default @Nullable Page<OUT> toOutput(@Nullable Page<M> page) {
     if (page == null) {
       return null;
     }

@@ -29,7 +29,6 @@ import de.frachtwerk.essencium.backend.model.exception.NotAllowedException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceUpdateException;
 import de.frachtwerk.essencium.backend.repository.RoleRepository;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +40,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,6 +53,7 @@ public class RoleService {
   private final RoleRepository roleRepository;
   private final AdminRightRoleCache adminRightRoleCache;
 
+  @SuppressWarnings("NullAway.Init") // set by AbstractUserService
   @Setter
   protected AbstractUserService<
           ? extends AbstractBaseUser<?>,
@@ -69,7 +70,7 @@ public class RoleService {
     return roleRepository.findAll(pageable);
   }
 
-  public Role getByName(String name) {
+  public @Nullable Role getByName(String name) {
     return roleRepository.findByName(name);
   }
 
@@ -103,7 +104,7 @@ public class RoleService {
     return roleRepository.save(role);
   }
 
-  public final void deleteById(@NotNull final String id) {
+  public final void deleteById(final String id) {
     delete(Role.builder().name(id).build());
   }
 
@@ -122,9 +123,7 @@ public class RoleService {
     roleRepository.delete(role);
   }
 
-  @NotNull
-  public final Role patch(
-      @NotNull final String id, @NotNull final Map<String, Object> fieldUpdates) {
+  public final Role patch(final String id, final Map<String, @Nullable Object> fieldUpdates) {
     Role existingRole = roleRepository.findById(id).orElseThrow(ResourceNotFoundException::new);
     if (existingRole.isProtected())
       throw new NotAllowedException("Protected roles cannot be updated");
@@ -169,7 +168,7 @@ public class RoleService {
     }
   }
 
-  public Role getDefaultRole() {
+  public @Nullable Role getDefaultRole() {
     return roleRepository.findByIsDefaultRoleIsTrue().orElse(null);
   }
 

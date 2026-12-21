@@ -51,6 +51,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -96,7 +97,7 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
   // Cache parsed matchers to avoid re-parsing configured CIDRs/IPs on every request.
   private final ConcurrentMap<String, IpAddressMatcher> matcherCache = new ConcurrentHashMap<>();
 
-  private final RequestMatcher accessTokenOnlyRequestMatcher;
+  private final @Nullable RequestMatcher accessTokenOnlyRequestMatcher;
 
   public JwtTokenAuthenticationFilter(RequestMatcher requiresAuthenticationRequestMatcher) {
     this(requiresAuthenticationRequestMatcher, null);
@@ -104,7 +105,7 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
 
   public JwtTokenAuthenticationFilter(
       RequestMatcher requiresAuthenticationRequestMatcher,
-      RequestMatcher accessTokenOnlyRequestMatcher) {
+      @Nullable RequestMatcher accessTokenOnlyRequestMatcher) {
     super(requiresAuthenticationRequestMatcher);
     this.accessTokenOnlyRequestMatcher = accessTokenOnlyRequestMatcher;
   }

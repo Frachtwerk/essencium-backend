@@ -111,6 +111,10 @@
 
         <!-- Additional dependencies from Spring Boot BOM-->
         <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-processor</artifactId>
         </dependency>
@@ -419,6 +423,48 @@
     </build>
 
     <profiles>
+        <!-- Skipped in IntelliJ, whose build process lacks the exports from .mvn/jvm.config -->
+        <profile>
+            <id>nullaway</id>
+            <activation>
+                <property>
+                    <name>!idea.maven.embedder.version</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <executions>
+                            <!-- NullAway reports violations of the JSpecify annotations as warnings, main code only -->
+                            <execution>
+                                <id>default-compile</id>
+                                <configuration>
+                                    <compilerArgs combine.children="append">
+                                        <arg>-XDcompilePolicy=simple</arg>
+                                        <arg>--should-stop=ifError=FLOW</arg>
+                                        <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:WARN -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract -XepOpt:NullAway:ExcludedFieldAnnotations=jakarta.persistence.PersistenceContext,org.springframework.beans.factory.annotation.Value</arg>
+                                    </compilerArgs>
+                                    <annotationProcessorPaths combine.children="append">
+                                        <path>
+                                            <groupId>com.google.errorprone</groupId>
+                                            <artifactId>error_prone_core</artifactId>
+                                            <version>${error-prone.version}</version>
+                                        </path>
+                                        <path>
+                                            <groupId>com.uber.nullaway</groupId>
+                                            <artifactId>nullaway</artifactId>
+                                            <version>${nullaway.version}</version>
+                                        </path>
+                                    </annotationProcessorPaths>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- Signs the artifacts and publishes them to Maven Central: mvn deploy -Prelease -->
         <profile>
             <id>release</id>

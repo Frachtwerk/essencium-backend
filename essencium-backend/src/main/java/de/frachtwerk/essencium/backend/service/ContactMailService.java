@@ -28,14 +28,13 @@ import de.frachtwerk.essencium.backend.model.mail.ContactMessageData;
 import de.frachtwerk.essencium.backend.service.translation.TranslationService;
 import freemarker.template.TemplateException;
 import io.sentry.Sentry;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -44,16 +43,16 @@ import org.springframework.stereotype.Service;
 public class ContactMailService<
     AUTHUSER extends EssenciumUserDetails<ID>, ID extends Serializable> {
 
-  @NotNull private final SimpleMailService mailService;
+  private final SimpleMailService mailService;
 
-  @NotNull private final MailProperties.ContactMail contactMailConfig;
+  private final MailProperties.ContactMail contactMailConfig;
 
-  @NotNull private final MailProperties.Branding mailBranding;
+  private final MailProperties.Branding mailBranding;
 
-  @NotNull private final TranslationService translationService;
+  private final TranslationService translationService;
 
   public void sendContactRequest(
-      @NotNull final ContactRequestDto contactRequest, final AUTHUSER issuingUser) {
+      final ContactRequestDto contactRequest, final @Nullable AUTHUSER issuingUser) {
     if (contactMailConfig.isEnabled()) {
       try {
         final Mail mailToSend =
@@ -74,8 +73,7 @@ public class ContactMailService<
     }
   }
 
-  @NotNull
-  private Mail buildMailFromRequest(@NotNull final ContactRequestDto contactRequest)
+  private Mail buildMailFromRequest(final ContactRequestDto contactRequest)
       throws IOException, TemplateException {
     ContactMessageData messageData = new ContactMessageData(mailBranding, contactRequest);
 
@@ -93,8 +91,8 @@ public class ContactMailService<
         contactRequest.getMailAddress(), contactMailConfig.getRecipients(), subject, message);
   }
 
-  private @NotNull ContactRequestDto sanitizeUserInformation(
-      final @NotNull ContactRequestDto contactRequest, final @Nullable AUTHUSER issuingUser) {
+  private ContactRequestDto sanitizeUserInformation(
+      final ContactRequestDto contactRequest, final @Nullable AUTHUSER issuingUser) {
     if (StringUtils.isBlank(contactRequest.getName())
         || StringUtils.isBlank(contactRequest.getMailAddress())) {
       if (issuingUser == null) {

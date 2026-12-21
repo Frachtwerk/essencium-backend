@@ -35,6 +35,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -102,7 +103,7 @@ public class RoleController {
       required = true)
   @Secured("ROLE_READ")
   @Operation(description = "Retrieve a specific role by its name")
-  public Role findById(@PathVariable("name") @NotNull final String id) {
+  public @Nullable Role findById(@PathVariable("name") @NotNull final String id) {
     return roleService.getByName(id);
   }
 

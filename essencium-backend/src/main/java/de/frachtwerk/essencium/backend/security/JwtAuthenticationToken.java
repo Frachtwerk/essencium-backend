@@ -61,17 +61,19 @@ public class JwtAuthenticationToken<ID extends Serializable>
         .lastName(c.get(JwtTokenService.CLAIM_LAST_NAME, String.class))
         .locale(c.get(JwtTokenService.CLAIM_LOCALE, String.class))
         .roles(
-            ((Collection<?>) c.get(JwtTokenService.CLAIM_ROLES))
-                .stream()
-                    .map(role -> new RoleGrantedAuthority(role.toString()))
-                    .collect(Collectors.toSet()))
+            claimValues(c, JwtTokenService.CLAIM_ROLES)
+                .map(role -> new RoleGrantedAuthority(role.toString()))
+                .collect(Collectors.toSet()))
         .rights(
-            ((Collection<?>) c.get(JwtTokenService.CLAIM_RIGHTS))
-                .stream()
-                    .map(right -> new RightGrantedAuthority(right.toString()))
-                    .collect(Collectors.toSet()))
+            claimValues(c, JwtTokenService.CLAIM_RIGHTS)
+                .map(right -> new RightGrantedAuthority(right.toString()))
+                .collect(Collectors.toSet()))
         .additionalClaims(otherClaims)
         .build();
+  }
+
+  private static Stream<?> claimValues(Claims claims, String name) {
+    return claims.get(name) instanceof Collection<?> values ? values.stream() : Stream.empty();
   }
 
   public static Collection<? extends GrantedAuthority> buildAuthorities(

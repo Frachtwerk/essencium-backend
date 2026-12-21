@@ -20,7 +20,6 @@
 package de.frachtwerk.essencium.backend.repository;
 
 import de.frachtwerk.essencium.backend.model.Translation;
-import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -35,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public interface TranslationRepository
     extends JpaRepository<Translation, Translation.TranslationId> {
 
-  List<Translation> findAllByLocale(@NotNull Locale locale);
+  List<Translation> findAllByLocale(Locale locale);
 
   @Query("SELECT DISTINCT t.locale FROM Translation t")
   Set<Locale> findDistinctLocale();

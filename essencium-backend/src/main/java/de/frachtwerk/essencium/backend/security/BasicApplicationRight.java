@@ -19,7 +19,6 @@
 
 package de.frachtwerk.essencium.backend.security;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -41,7 +40,7 @@ public enum BasicApplicationRight implements GrantedAuthority, EssenciumApplicat
   @Getter private final String authority;
   @Getter private final String description;
 
-  BasicApplicationRight(@NotNull final String authority, @NotNull final String description) {
+  BasicApplicationRight(final String authority, final String description) {
     this.authority = authority;
     this.description = description;
   }

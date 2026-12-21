@@ -23,7 +23,6 @@ import de.frachtwerk.essencium.backend.service.AbstractEntityService;
 import de.frachtwerk.essencium.backend.test.integration.app.model.dto.NativeDTO;
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.Native;
 import de.frachtwerk.essencium.backend.test.integration.app.repository.NativeRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -33,14 +32,14 @@ public class NativeService extends AbstractEntityService<Native, Long, NativeDTO
   private final ForeignService foreignService;
 
   @Autowired
-  public NativeService(@NotNull NativeRepository repository, final ForeignService foreignService) {
+  public NativeService(NativeRepository repository, final ForeignService foreignService) {
     super(repository);
     this.foreignService = foreignService;
   }
 
   @Override
-  protected <E extends NativeDTO> @NotNull Native convertDtoToEntity(
-      @NotNull E entity, Optional<Native> currentEntityOpt) {
+  protected <E extends NativeDTO> Native convertDtoToEntity(
+      E entity, Optional<Native> currentEntityOpt) {
     final Native nat =
         new Native(
             entity.getProp(),

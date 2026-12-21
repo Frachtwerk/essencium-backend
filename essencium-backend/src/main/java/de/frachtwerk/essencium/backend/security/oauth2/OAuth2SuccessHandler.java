@@ -48,6 +48,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -129,7 +130,7 @@ public class OAuth2SuccessHandler<
 
         if (!user.isEnabled()) {
           response.sendError(401);
-          redirectHandler.onAuthenticationSuccess(request, response, null);
+          redirectHandler.onAuthenticationSuccess(request, response, authentication);
           return;
         }
 
@@ -198,11 +199,13 @@ public class OAuth2SuccessHandler<
 
   @Setter
   static class RedirectHandler extends SimpleUrlAuthenticationSuccessHandler {
-    private String token;
+    private @Nullable String token;
 
     @Override
     protected String determineTargetUrl(
-        HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+        HttpServletRequest request,
+        HttpServletResponse response,
+        @Nullable Authentication authentication) {
       String baseUrl = super.determineTargetUrl(request, response, authentication);
       if (token != null) {
         return String.format("%s?token=%s", baseUrl, token);

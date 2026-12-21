@@ -25,17 +25,16 @@ import de.frachtwerk.essencium.backend.service.AdminRightRoleCache;
 import de.frachtwerk.essencium.backend.service.JwtTokenService;
 import de.frachtwerk.essencium.backend.service.RoleService;
 import de.frachtwerk.essencium.backend.service.UserMailService;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class TestObjectService {
   public UserServiceStub defaultUserService(
-      @NotNull BaseUserRepository<UserStub, Long> userRepositoryMock,
-      @NotNull PasswordEncoder passwordEncoderMock,
-      @NotNull UserMailService userMailServiceMock,
-      @NotNull RoleService roleServiceMock,
-      @NotNull AdminRightRoleCache adminRightRoleCache,
-      @NotNull JwtTokenService jwtTokenServiceMock) {
+      BaseUserRepository<UserStub, Long> userRepositoryMock,
+      PasswordEncoder passwordEncoderMock,
+      UserMailService userMailServiceMock,
+      RoleService roleServiceMock,
+      AdminRightRoleCache adminRightRoleCache,
+      JwtTokenService jwtTokenServiceMock) {
     return new UserServiceStub(
         userRepositoryMock,
         passwordEncoderMock,

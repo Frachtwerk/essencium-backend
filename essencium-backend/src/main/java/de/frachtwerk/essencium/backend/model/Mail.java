@@ -19,10 +19,10 @@
 
 package de.frachtwerk.essencium.backend.model;
 
-import jakarta.annotation.Nullable;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import org.jspecify.annotations.Nullable;
 
 @Data
 @AllArgsConstructor

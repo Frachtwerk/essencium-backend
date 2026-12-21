@@ -41,8 +41,6 @@ import de.frachtwerk.essencium.backend.service.JwtTokenService;
 import de.frachtwerk.essencium.backend.test.integration.app.model.dto.TestBaseUserDto;
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.TestUser;
 import de.frachtwerk.essencium.backend.test.integration.app.service.TestUserService;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -56,6 +54,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.jspecify.annotations.Nullable;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -87,10 +86,10 @@ public class TestingUtils {
 
   @Autowired
   public TestingUtils(
-      @NotNull final RoleRepository roleRepository,
+      final RoleRepository roleRepository,
       RightRepository rightRepository,
-      @NotNull final TestUserService userService,
-      @NotNull final EssenciumInitProperties essenciumInitProperties,
+      final TestUserService userService,
+      final EssenciumInitProperties essenciumInitProperties,
       ApiTokenRepository apiTokenRepository,
       JwtTokenService jwtTokenService) {
     this.roleRepository = roleRepository;
@@ -101,14 +100,12 @@ public class TestingUtils {
     this.jwtTokenService = jwtTokenService;
   }
 
-  @NotNull
   public TestUser createAdminUser() {
     adminUser = userService.loadUserByUsername("devnull@frachtwerk.de");
     Objects.requireNonNull(adminUser, "The admin user in application.yaml need to be set");
     return adminUser;
   }
 
-  @NotNull
   public TestUser getOrCreateAdminUser() {
     if (adminUser == null) {
       return createAdminUser();
@@ -116,7 +113,6 @@ public class TestingUtils {
     return adminUser;
   }
 
-  @NotNull
   public TestUser createRandomUser() {
     return createUser(getRandomUser());
   }
@@ -125,8 +121,7 @@ public class TestingUtils {
     return createUser(getRandomUser(roles));
   }
 
-  @NotNull
-  public TestUser createUser(@Nullable final String username, @NotNull Role role) {
+  public TestUser createUser(@Nullable final String username, Role role) {
     return createUser(username, "User", "Admin", role);
   }
 
@@ -134,7 +129,7 @@ public class TestingUtils {
       @Nullable final String username,
       @Nullable final String firstName,
       @Nullable final String lastName,
-      @NotNull Role role) {
+      Role role) {
     final String sanitizedUsername =
         Objects.requireNonNullElseGet(username, TestingUtils::randomUsername);
     TestBaseUserDto user = new TestBaseUserDto();

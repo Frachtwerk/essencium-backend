@@ -49,6 +49,18 @@ The `refreshToken` cookie now has the path `<context path><servlet path>/auth/re
 
 **Action required:** None for the default setup. If your code calls or overrides `AuthenticationController#postLogin`, add the new `HttpServletRequest` parameter.
 
+### JSpecify instead of Jakarta `@NotNull` for nullness
+
+Essencium declares nullness with JSpecify. All packages except `model` and `configuration.properties` are `@NullMarked`: parameters and return values are non-null unless annotated with `@Nullable`. Jakarta `@NotNull` stays on entities, DTOs, configuration properties and controller parameters.
+
+- Spring Data enforces `@NullMarked` for the Essencium repositories: passing `null` to a non-null parameter, e.g. `RoleRepository.findByName(null)`, throws an `InvalidDataAccessApiUsageException` instead of running a query with `null`. Your own repositories extending e.g. `BaseUserRepository` are only checked if their package is `@NullMarked` as well.
+- `RoleService.getByName`, `RoleService.getDefaultRole`, `RoleRepository.findByName`, `RightRepository.findByAuthority` and `SessionTokenRepository.getSessionTokenById` are now declared `@Nullable`. They could return `null` before.
+
+**Action required:**
+
+- Kotlin, NullAway or similar checkers may report new errors in code that calls or overrides Essencium methods. Handle `null` or adjust the signatures.
+- If a class of yours is annotated with `@Validated` and overrides an Essencium service method, remove Jakarta constraints from the parameters of that method. Bean Validation rejects them with `HV000151`, because the overridden method no longer declares them.
+
 ## Version `4.0.2`
 
 ### Email addresses are normalized on every save

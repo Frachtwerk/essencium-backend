@@ -26,8 +26,6 @@ import de.frachtwerk.essencium.backend.model.exception.InvalidInputException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceUpdateException;
 import de.frachtwerk.essencium.backend.repository.BaseRepository;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -48,6 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -134,11 +133,11 @@ public abstract class AbstractEntityService<
           AbstractBaseModel_.UPDATED_AT,
           AbstractBaseModel_.UPDATED_BY);
 
-  protected AbstractEntityService(final @NotNull BaseRepository<OUT, ID> repository) {
+  protected AbstractEntityService(final BaseRepository<OUT, ID> repository) {
     super(repository);
   }
 
-  public AbstractEntityService<OUT, ID, IN> testAccess(@NotNull Specification<OUT> spec) {
+  public AbstractEntityService<OUT, ID, IN> testAccess(Specification<OUT> spec) {
     if (existsFiltered(spec)) {
       return this;
     } else {
@@ -151,51 +150,43 @@ public abstract class AbstractEntityService<
     return spec;
   }
 
-  @NotNull
   @Override
-  protected List<OUT> getAllPostProcessing(@NotNull List<OUT> allEntities) {
+  protected List<OUT> getAllPostProcessing(List<OUT> allEntities) {
     return allEntities.stream().map(this::postProcessing).toList();
   }
 
-  @NotNull
   @Override
-  protected Pageable getAllPreProcessing(@NotNull final Pageable pageable) {
+  protected Pageable getAllPreProcessing(final Pageable pageable) {
     return pageable;
   }
 
-  @NotNull
   @Override
-  protected Page<OUT> getAllPostProcessing(@NotNull final Page<OUT> page) {
+  protected Page<OUT> getAllPostProcessing(final Page<OUT> page) {
     return page.map(this::postProcessing);
   }
 
-  @NotNull
   @Override
-  protected ID getByIdPreProcessing(@NotNull final ID id) {
+  protected ID getByIdPreProcessing(final ID id) {
     return id;
   }
 
-  @NotNull
   @Override
-  protected OUT getByIdPostProcessing(@NotNull final OUT entity) {
+  protected OUT getByIdPostProcessing(final OUT entity) {
     return postProcessing(entity);
   }
 
-  @NotNull
   @Override
-  protected <E extends IN> OUT createPreProcessing(@NotNull final E dto) {
+  protected <E extends IN> OUT createPreProcessing(final E dto) {
     return convertDtoToEntity(dto, Optional.empty());
   }
 
-  @NotNull
   @Override
-  protected OUT createPostProcessing(@NotNull final OUT saved) {
+  protected OUT createPostProcessing(final OUT saved) {
     return postProcessing(saved);
   }
 
-  @NotNull
   @Override
-  protected <E extends IN> OUT updatePreProcessing(@NotNull final ID id, @NotNull final E dto) {
+  protected <E extends IN> OUT updatePreProcessing(final ID id, final E dto) {
     Optional<OUT> currentEntityOpt = repository.findById(id);
     if (currentEntityOpt.isEmpty()) {
       throw new ResourceNotFoundException("Entity to update is not persistent");
@@ -211,16 +202,13 @@ public abstract class AbstractEntityService<
     return entityToUpdate;
   }
 
-  @NotNull
   @Override
-  protected OUT updatePostProcessing(@NotNull final OUT saved) {
+  protected OUT updatePostProcessing(final OUT saved) {
     return postProcessing(saved);
   }
 
-  @NotNull
   @Override
-  protected OUT patchPreProcessing(
-      @NotNull final ID id, @NotNull final Map<String, Object> fieldUpdates) {
+  protected OUT patchPreProcessing(final ID id, final Map<String, @Nullable Object> fieldUpdates) {
     OUT out = repository.findById(id).orElseThrow(ResourceNotFoundException::new);
     final var toUpdate = (OUT) out.clone();
 
@@ -242,42 +230,36 @@ public abstract class AbstractEntityService<
    *     or return {@code new HashSet<>(super.getPatchProtectedFieldNames())} extended by their own
    *     entries.
    */
-  @NotNull
   protected Set<String> getPatchProtectedFieldNames() {
     return PATCH_PROTECTED_FIELDS;
   }
 
-  @NotNull
   @Override
-  protected OUT patchPostProcessing(@NotNull final OUT saved) {
+  protected OUT patchPostProcessing(final OUT saved) {
     return postProcessing(saved);
   }
 
   @Override
-  protected void deletePreProcessing(@NotNull final ID id) {
+  protected void deletePreProcessing(final ID id) {
     if (!repository.existsById(id)) {
       throw new ResourceNotFoundException();
     }
   }
 
   @Override
-  protected void deletePostProcessing(@NotNull ID id) {}
+  protected void deletePostProcessing(ID id) {}
 
-  @NotNull
-  protected OUT postProcessing(@NotNull OUT entity) {
+  protected OUT postProcessing(OUT entity) {
     return entity;
   }
 
-  @NotNull
   protected abstract <E extends IN> OUT convertDtoToEntity(
-      @NotNull final E dto, Optional<OUT> currentEntityOpt);
+      final E dto, Optional<OUT> currentEntityOpt);
 
   protected void updateField(
-      @NotNull final OUT toUpdate,
-      @NotNull final String fieldName,
-      @Nullable final Object fieldValue) {
+      final OUT toUpdate, final String fieldName, @Nullable final Object fieldValue) {
     try {
-      @NotNull final Field fieldToUpdate = getField(toUpdate, fieldName);
+      final Field fieldToUpdate = getField(toUpdate, fieldName);
       fieldToUpdate.setAccessible(true);
       Object valueToSet = convertFieldValue(fieldToUpdate.getType(), fieldValue);
       fieldToUpdate.set(toUpdate, valueToSet);
@@ -299,8 +281,7 @@ public abstract class AbstractEntityService<
    * @throws ResourceUpdateException if the conversion fails
    */
   @Nullable
-  protected Object convertFieldValue(
-      @NotNull final Class<?> targetType, @Nullable final Object value) {
+  protected Object convertFieldValue(final Class<?> targetType, @Nullable final Object value) {
     if (value == null) {
       return null;
     }
@@ -344,8 +325,7 @@ public abstract class AbstractEntityService<
     }
   }
 
-  private Field getField(@NotNull final Object obj, @NotNull String fieldName)
-      throws NoSuchFieldException {
+  private Field getField(final Object obj, String fieldName) throws NoSuchFieldException {
     Class<?> cls = obj.getClass();
     while (cls != null) {
       try {

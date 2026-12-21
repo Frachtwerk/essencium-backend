@@ -24,7 +24,6 @@ import static de.frachtwerk.essencium.backend.service.translation.TranslationFil
 import de.frachtwerk.essencium.backend.model.Translation;
 import de.frachtwerk.essencium.backend.model.exception.InvalidInputException;
 import de.frachtwerk.essencium.backend.repository.TranslationRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
@@ -47,7 +46,7 @@ public class TranslationService {
   private final TranslationRepository translationRepository;
 
   @Autowired
-  public TranslationService(@NotNull final TranslationRepository translationRepository) {
+  public TranslationService(final TranslationRepository translationRepository) {
     this.translationRepository = translationRepository;
   }
 
@@ -55,7 +54,7 @@ public class TranslationService {
     return translationRepository.findAll();
   }
 
-  public Collection<Translation> getTranslations(@NotNull final Locale locale) {
+  public Collection<Translation> getTranslations(final Locale locale) {
     return translationRepository.findAllByLocale(locale);
   }
 
@@ -73,19 +72,18 @@ public class TranslationService {
   }
 
   @CacheEvict(value = TRANSLATION_FILE_CACHE, allEntries = true)
-  public Translation updateTranslation(@NotNull final Translation translation) {
+  public Translation updateTranslation(final Translation translation) {
     return translationRepository.save(translation);
   }
 
   @CacheEvict(value = TRANSLATION_FILE_CACHE, allEntries = true)
-  public Collection<Translation> updateTranslations(
-      @NotNull final Collection<Translation> translations) {
+  public Collection<Translation> updateTranslations(final Collection<Translation> translations) {
     return translationRepository.saveAll(translations);
   }
 
   @CacheEvict(value = TRANSLATION_FILE_CACHE, allEntries = true)
   public Collection<Translation> updateTranslation(
-      @NotNull final Locale locale, Map<String, Object> translationObjects) {
+      final Locale locale, Map<String, Object> translationObjects) {
     final Collection<Pair<String, String>> keyValueList = parseKeyValueList("", translationObjects);
 
     final Collection<Translation> translations =
@@ -133,7 +131,6 @@ public class TranslationService {
                     Pair::getSecond, p -> p.getFirst().getDisplayLanguage(p.getSecond()))));
   }
 
-  @NotNull
   private Collection<Pair<String, String>> parseKeyValueList(
       final String headKey, final Map<String, Object> translationObjects) {
     final var keyValueList = new LinkedList<Pair<String, String>>();

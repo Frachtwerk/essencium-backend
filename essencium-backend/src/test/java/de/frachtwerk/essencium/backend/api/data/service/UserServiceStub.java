@@ -29,7 +29,6 @@ import de.frachtwerk.essencium.backend.service.AdminRightRoleCache;
 import de.frachtwerk.essencium.backend.service.JwtTokenService;
 import de.frachtwerk.essencium.backend.service.RoleService;
 import de.frachtwerk.essencium.backend.service.UserMailService;
-import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -39,12 +38,12 @@ public class UserServiceStub
     extends AbstractUserService<UserStub, EssenciumUserDetails<Long>, Long, BaseUserDto<Long>> {
 
   public <T extends RoleService> UserServiceStub(
-      @NotNull BaseUserRepository<UserStub, Long> userRepository,
-      @NotNull PasswordEncoder passwordEncoder,
-      @NotNull UserMailService userMailService,
-      @NotNull T roleService,
-      @NotNull AdminRightRoleCache adminRightRoleCache,
-      @NotNull JwtTokenService jwtTokenService) {
+      BaseUserRepository<UserStub, Long> userRepository,
+      PasswordEncoder passwordEncoder,
+      UserMailService userMailService,
+      T roleService,
+      AdminRightRoleCache adminRightRoleCache,
+      JwtTokenService jwtTokenService) {
     super(
         userRepository,
         passwordEncoder,
@@ -55,8 +54,8 @@ public class UserServiceStub
   }
 
   @Override
-  public @NotNull <E extends BaseUserDto<Long>> UserStub convertDtoToEntity(
-      @NotNull E entity, Optional<UserStub> currentEntityOpt) {
+  public <E extends BaseUserDto<Long>> UserStub convertDtoToEntity(
+      E entity, Optional<UserStub> currentEntityOpt) {
     HashSet<Role> roles =
         entity.getRoles().stream()
             .map(roleService::getByName)

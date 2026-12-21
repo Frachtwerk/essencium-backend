@@ -20,14 +20,13 @@
 package de.frachtwerk.essencium.backend.model.representation.assembler;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseUser;
-import lombok.NonNull;
 import org.springframework.stereotype.Component;
 
 @Component
 public class UserRepresentationDefaultAssembler
     extends AbstractRepresentationAssembler<AbstractBaseUser, AbstractBaseUser> {
   @Override
-  public @NonNull AbstractBaseUser toModel(@NonNull AbstractBaseUser entity) {
+  public AbstractBaseUser toModel(AbstractBaseUser entity) {
     return entity;
   }
 }

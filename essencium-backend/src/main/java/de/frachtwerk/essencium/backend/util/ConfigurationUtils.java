@@ -19,7 +19,6 @@
 
 package de.frachtwerk.essencium.backend.util;
 
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.io.InputStream;
 import org.springframework.util.ResourceUtils;
@@ -27,13 +26,11 @@ import org.springframework.util.ResourceUtils;
 public final class ConfigurationUtils {
   private ConfigurationUtils() {}
 
-  public static InputStream readResourceFileStream(@NotNull final String resourcePath)
-      throws IOException {
+  public static InputStream readResourceFileStream(final String resourcePath) throws IOException {
     return ResourceUtils.getURL(resourcePath).openStream();
   }
 
-  public static byte[] readResourceFileBytes(@NotNull final String resourcePath)
-      throws IOException {
+  public static byte[] readResourceFileBytes(final String resourcePath) throws IOException {
     try (var stream = readResourceFileStream(resourcePath)) {
       return stream.readAllBytes();
     }

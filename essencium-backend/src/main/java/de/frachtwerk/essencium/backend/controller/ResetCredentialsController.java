@@ -64,8 +64,7 @@ public class ResetCredentialsController<
   private final SecureRandom secureRandom;
 
   @Autowired
-  ResetCredentialsController(
-      @NotNull final AbstractUserService<USER, AUTHUSER, ID, USERDTO> userService) {
+  ResetCredentialsController(final AbstractUserService<USER, AUTHUSER, ID, USERDTO> userService) {
     this.userService = userService;
     secureRandom = new SecureRandom();
   }

@@ -33,10 +33,8 @@ import de.frachtwerk.essencium.backend.model.exception.InvalidInputException;
 import de.frachtwerk.essencium.backend.model.exception.NotAllowedException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.repository.BaseUserRepository;
-import jakarta.annotation.Nullable;
 import jakarta.annotation.PostConstruct;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.security.Principal;
 import java.security.SecureRandom;
@@ -52,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -89,12 +88,12 @@ public abstract class AbstractUserService<
 
   @Autowired
   protected AbstractUserService(
-      @NotNull final BaseUserRepository<USER, ID> userRepository,
-      @NotNull final PasswordEncoder passwordEncoder,
-      @NotNull final UserMailService userMailService,
-      @NotNull final RoleService roleService,
-      @NotNull final AdminRightRoleCache adminRightRoleCache,
-      @NotNull final JwtTokenService jwtTokenService) {
+      final BaseUserRepository<USER, ID> userRepository,
+      final PasswordEncoder passwordEncoder,
+      final UserMailService userMailService,
+      final RoleService roleService,
+      final AdminRightRoleCache adminRightRoleCache,
+      final JwtTokenService jwtTokenService) {
     super(userRepository);
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
@@ -122,12 +121,11 @@ public abstract class AbstractUserService<
     return userRepository.findByRoleName(role);
   }
 
-  @NotNull
   public AUTHUSER getAUTHUSERFromPrincipal(@Nullable final Principal principal) {
     return principalAsUser(principal);
   }
 
-  public void createResetPasswordToken(@NotNull final String username) {
+  public void createResetPasswordToken(final String username) {
     var user = loadUserByUsername(username);
 
     if (!user.hasLocalAuthentication()) {
@@ -140,7 +138,7 @@ public abstract class AbstractUserService<
     userMailService.sendResetToken(username, token, user.getLocale());
   }
 
-  public void resetPasswordByToken(@NotNull final String token, @NotNull final String newPassword) {
+  public void resetPasswordByToken(final String token, final String newPassword) {
     var userToUpdate =
         userRepository
             .findByPasswordResetToken(token)
@@ -148,16 +146,14 @@ public abstract class AbstractUserService<
     setNewPasswordAndClearToken(userToUpdate, newPassword);
   }
 
-  protected void setNewPasswordAndClearToken(
-      @NotNull final USER user, @NotNull final String newPassword) {
+  protected void setNewPasswordAndClearToken(final USER user, final String newPassword) {
     sanitizePassword(user, newPassword);
     user.setLoginDisabled(false);
     user.setPasswordResetToken(null);
     userRepository.save(user);
   }
 
-  @NotNull
-  protected String createAndSaveNewPasswordToken(@NotNull final USER user) {
+  protected String createAndSaveNewPasswordToken(final USER user) {
     var resetToken = UUID.randomUUID().toString();
     user.setPasswordResetToken(resetToken);
     return userRepository.save(user).getPasswordResetToken();
@@ -177,9 +173,8 @@ public abstract class AbstractUserService<
     return userRepository.save(user);
   }
 
-  @NotNull
   @Override
-  protected <E extends USERDTO> @NotNull USER createPreProcessing(@NotNull E dto) {
+  protected <E extends USERDTO> USER createPreProcessing(E dto) {
     var userToCreate = convertDtoToEntity(dto, Optional.empty());
     userToCreate.setEmail(AbstractBaseUser.normalizeEmail(dto.getEmail()));
     final String userPassword;
@@ -208,13 +203,13 @@ public abstract class AbstractUserService<
   }
 
   @Override
-  protected @NotNull USER createPostProcessing(@NotNull USER saved) {
+  protected USER createPostProcessing(USER saved) {
     sendResetToken(saved);
     return super.createPostProcessing(saved);
   }
 
   @Override
-  protected <E extends USERDTO> @NotNull USER updatePreProcessing(@NotNull ID id, @NotNull E dto) {
+  protected <E extends USERDTO> USER updatePreProcessing(ID id, E dto) {
     var existingUser = repository.findById(id);
 
     Set<Role> rolesWithinUpdate = resolveRoles(dto);
@@ -234,12 +229,11 @@ public abstract class AbstractUserService<
   }
 
   @Override
-  protected abstract <E extends USERDTO> @NotNull USER convertDtoToEntity(
-      @NotNull E entity, Optional<USER> currentEntityOpt);
+  protected abstract <E extends USERDTO> USER convertDtoToEntity(
+      E entity, Optional<USER> currentEntityOpt);
 
   @Override
-  protected @NotNull USER patchPreProcessing(
-      @NotNull ID id, @NotNull Map<String, Object> fieldUpdates) {
+  protected USER patchPreProcessing(ID id, Map<String, @Nullable Object> fieldUpdates) {
     final HashMap<String, Object> updates = new HashMap<>(fieldUpdates); // make sure map is mutable
     Optional.ofNullable(fieldUpdates.get(USER_ROLE_ATTRIBUTE))
         .ifPresent(o -> {
@@ -294,7 +288,6 @@ public abstract class AbstractUserService<
     return userToUpdate;
   }
 
-  @NotNull
   @Override
   protected Set<String> getPatchProtectedFieldNames() {
     return USER_PATCH_PROTECTED_FIELDS;
@@ -314,14 +307,16 @@ public abstract class AbstractUserService<
   }
 
   public Set<Role> getRolesByGrantedAuthorities(
-      @NotNull final Collection<? extends GrantedAuthority> authorities) {
+      final Collection<? extends GrantedAuthority> authorities) {
     return authorities.stream()
-        .map(a -> roleService.getByName(a.getAuthority()))
+        .map(GrantedAuthority::getAuthority)
+        .filter(Objects::nonNull)
+        .map(roleService::getByName)
         .filter(Objects::nonNull)
         .collect(Collectors.toSet());
   }
 
-  protected void sanitizePassword(@NotNull USER user, @Nullable String newPassword) {
+  protected void sanitizePassword(USER user, @Nullable String newPassword) {
     Optional<USER> existingUser =
         Optional.ofNullable(user.getId()).flatMap(userRepository::findById);
     if (newPassword != null
@@ -333,8 +328,7 @@ public abstract class AbstractUserService<
     }
   }
 
-  @NotNull
-  public USER selfUpdate(@NotNull final USER user, @NotNull final USERDTO updateInformation) {
+  public USER selfUpdate(final USER user, final USERDTO updateInformation) {
     user.setFirstName(updateInformation.getFirstName());
     user.setLastName(updateInformation.getLastName());
     user.setLocale(updateInformation.getLocale());
@@ -342,9 +336,7 @@ public abstract class AbstractUserService<
     return userRepository.save(user);
   }
 
-  @NotNull
-  public USER selfUpdate(
-      @NotNull final USER user, @NotNull final Map<String, Object> updateFields) {
+  public USER selfUpdate(final USER user, final Map<String, @Nullable Object> updateFields) {
     final var permittedFields = selfUpdatePermittedFields();
     final var filteredFields =
         updateFields.entrySet().stream()
@@ -354,15 +346,12 @@ public abstract class AbstractUserService<
     return patch(Objects.requireNonNull(user.getId()), filteredFields);
   }
 
-  @NotNull
   protected Set<String> selfUpdatePermittedFields() {
     return Set.of(
         AbstractBaseUser_.LOCALE, AbstractBaseUser_.FIRST_NAME, AbstractBaseUser_.LAST_NAME);
   }
 
-  @NotNull
-  public USER updatePassword(
-      @NotNull final USER user, @Valid @NotNull final PasswordUpdateRequest updateRequest) {
+  public USER updatePassword(final USER user, @Valid final PasswordUpdateRequest updateRequest) {
     if (!user.hasLocalAuthentication()) {
       throw new NotAllowedException(
           String.format(
@@ -396,7 +385,7 @@ public abstract class AbstractUserService<
     return create(user);
   }
 
-  public USER getCompleteUserFromAUTHUSERDetails(@NotNull final AUTHUSER AUTHUSERDetails) {
+  public USER getCompleteUserFromAUTHUSERDetails(final AUTHUSER AUTHUSERDetails) {
     return userRepository
         .findById(AUTHUSERDetails.getId())
         .orElseThrow(() ->
@@ -404,8 +393,7 @@ public abstract class AbstractUserService<
                 String.format("user with id '%s' not found", AUTHUSERDetails.getId())));
   }
 
-  @NotNull
-  private AUTHUSER principalAsUser(Principal principal) {
+  private AUTHUSER principalAsUser(@Nullable Principal principal) {
     if (principal instanceof UsernamePasswordAuthenticationToken token
         && token.getPrincipal() instanceof EssenciumUserDetails user) {
       return (AUTHUSER) user;
@@ -417,12 +405,12 @@ public abstract class AbstractUserService<
     return jwtTokenService.getTokens(username);
   }
 
-  public void deleteToken(String username, @NotNull UUID id) {
+  public void deleteToken(String username, UUID id) {
     jwtTokenService.deleteToken(username, id);
   }
 
   @Override
-  protected void deletePreProcessing(@NotNull final ID id) {
+  protected void deletePreProcessing(final ID id) {
     super.deletePreProcessing(id);
 
     userRepository.findById(id).ifPresent(user -> throwNotAllowedExceptionIfNoOtherAdminExists(id));
@@ -448,7 +436,7 @@ public abstract class AbstractUserService<
     }
   }
 
-  public void terminate(@Nullable String username) {
+  public void terminate(String username) {
     jwtTokenService.deleteAllByUsernameEqualsIgnoreCase(username);
   }
 

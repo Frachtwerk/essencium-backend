@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -75,7 +76,7 @@ public class DefaultUserInitializer<
     validateUsersMap(sanitizedUsers);
 
     for (Map<String, Object> user : sanitizedUsers) {
-      String username = (String) user.get(USER_FIELD_USERNAME);
+      String username = Objects.requireNonNull((String) user.get(USER_FIELD_USERNAME));
       userService
           .findByEmailIgnoreCase(username)
           .ifPresentOrElse(
@@ -218,7 +219,7 @@ public class DefaultUserInitializer<
               .filter(String.class::isInstance)
               .map(String.class::cast)
               .collect(Collectors.toSet());
-      default -> Collections.emptySet();
+      case null, default -> Collections.emptySet();
     };
   }
 }

@@ -28,6 +28,7 @@ import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -51,7 +52,7 @@ public class JwtAuthenticationProvider<ID extends Serializable>
   protected EssenciumUserDetails<ID> retrieveUser(
       String username, UsernamePasswordAuthenticationToken authentication) {
 
-    Claims claims = (Claims) authentication.getCredentials();
+    Claims claims = (Claims) Objects.requireNonNull(authentication.getCredentials());
     Map<String, Object> otherClaims = new HashMap<>(Map.copyOf(claims));
     otherClaims.remove(JwtTokenService.CLAIM_UID);
     otherClaims.remove(JwtTokenService.CLAIM_ROLES);
