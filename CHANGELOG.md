@@ -1,5 +1,13 @@
 # Changelog
 
+## Version `4.2.0-SNAPSHOT`
+
+### 🌟 Features
+
+### 🐞 Bug Fixes
+
+### 🔨 Dependency Upgrades
+
 ## Version `4.1.0`
 
 ### 🌟 Features
