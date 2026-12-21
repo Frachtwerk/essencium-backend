@@ -338,11 +338,8 @@ public abstract class AbstractUserService<
   }
 
   public USER selfUpdate(final USER user, final Map<String, @Nullable Object> updateFields) {
-    final var permittedFields = selfUpdatePermittedFields();
-    final var filteredFields =
-        updateFields.entrySet().stream()
-            .filter(e -> permittedFields.contains(e.getKey()))
-            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    final Map<String, @Nullable Object> filteredFields = new HashMap<>(updateFields);
+    filteredFields.keySet().retainAll(selfUpdatePermittedFields());
 
     return patch(Objects.requireNonNull(user.getId()), filteredFields);
   }

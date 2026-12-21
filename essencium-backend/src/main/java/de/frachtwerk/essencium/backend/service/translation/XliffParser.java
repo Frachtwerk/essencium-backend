@@ -61,9 +61,7 @@ public class XliffParser implements TranslationFileParser {
   private static class XliffParsingUnit {
     private final XLIFFReader xliffReader;
 
-    @SuppressWarnings("NullAway.Init") // set by handleStartXliff
-    Locale sourceLocale;
-
+    @Nullable Locale sourceLocale;
     @Nullable Locale targetLocale;
 
     final Map<Locale, Collection<Translation>> translationMap = new HashMap<>();
