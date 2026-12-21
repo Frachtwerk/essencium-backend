@@ -771,6 +771,16 @@ public class UserServiceTest {
     }
 
     @Test
+    @DisplayName("Should not look up users without a reset token")
+    void failResetPasswordWithoutToken() {
+      assertThrows(
+          NullPointerException.class,
+          () -> testSubject.resetPasswordByToken(null, NEW_PASSWORD_PLAIN));
+
+      assertThat(userRepositoryMock).hasNoMoreInteractions();
+    }
+
+    @Test
     @DisplayName("Should throw a UsernameNotFoundException if User not exists")
     void userNotFound() {
       assertThrows(
