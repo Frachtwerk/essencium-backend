@@ -8,6 +8,10 @@
 
 ### 🔨 Dependency Upgrades
 
+### 🧪 Example and Demo Data
+
+- The development applications send mails to a local [Mailpit](https://mailpit.axllent.org/) (`localhost:1025`) instead of ethereal.email. Mailpit is part of the docker-compose files (#1140).
+
 ## Version `4.1.0`
 
 ### 🌟 Features

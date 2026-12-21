@@ -19,14 +19,17 @@
 
 package de.frachtwerk.essencium.backend.test.integration.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.frachtwerk.essencium.backend.model.dto.ContactRequestDto;
 import de.frachtwerk.essencium.backend.test.integration.IntegrationTestApplication;
+import de.frachtwerk.essencium.backend.test.integration.app.model.entity.TestUser;
 import de.frachtwerk.essencium.backend.test.integration.util.AbstractEssenciumIntegrationTest;
+import de.frachtwerk.essencium.backend.test.integration.util.MailpitClient;
 import de.frachtwerk.essencium.backend.test.integration.util.TestingUtils;
-import java.time.LocalDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,18 +46,14 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest {
 
-  // Note: currently, this test relies upon ethereal.email and therefore requires internet
-  // connection
-  // Better practice would be to spawn a fake SMTP server, similar to what is done with Wiremock in
-  // other tests
-
-  // Note: Test only check for proper response status codes, but currently do not validate sent
-  // mails' content
+  private static final String MESSAGE = "Message of the integration test";
 
   private final MockMvc mockMvc;
   private final ObjectMapper objectMapper;
   private final TestingUtils testingUtils;
 
+  private String subject;
+  private TestUser adminUser;
   private String accessToken;
 
   @Autowired
@@ -67,12 +66,14 @@ class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest 
 
   @BeforeEach
   public void setupSingle() throws Exception {
+    subject = "Integration Test " + UUID.randomUUID();
+    adminUser = testingUtils.getOrCreateAdminUser();
     accessToken = testingUtils.createAdminAccessToken(mockMvc);
   }
 
   @Test
   void testSendAsUser() throws Exception {
-    final var payload = new ContactRequestDto(null, null, getMessageSubject(), getMesssageText());
+    final var payload = new ContactRequestDto(null, null, subject, MESSAGE);
 
     mockMvc
         .perform(
@@ -81,11 +82,14 @@ class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest 
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .content(objectMapper.writeValueAsString(payload)))
         .andExpect(status().isOk());
+
+    assertContactMail(
+        adminUser.getFirstName() + " " + adminUser.getLastName(), adminUser.getEmail());
   }
 
   @Test
   void testSendAsUserUnauthorized() throws Exception {
-    final var payload = new ContactRequestDto(null, null, getMessageSubject(), getMesssageText());
+    final var payload = new ContactRequestDto(null, null, subject, MESSAGE);
 
     mockMvc
         .perform(
@@ -94,13 +98,14 @@ class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest 
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken + "-invalid")
                 .content(objectMapper.writeValueAsString(payload)))
         .andExpect(status().isUnauthorized());
+
+    assertNoContactMail();
   }
 
   @Test
   void testSendAnonymously() throws Exception {
     final var payload =
-        new ContactRequestDto(
-            "Horst Seehofer", "horst@frachtwerk.de", getMessageSubject(), getMesssageText());
+        new ContactRequestDto("Horst Seehofer", "horst@frachtwerk.de", subject, MESSAGE);
 
     mockMvc
         .perform(
@@ -108,11 +113,13 @@ class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest 
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(payload)))
         .andExpect(status().isOk());
+
+    assertContactMail("Horst Seehofer", "horst@frachtwerk.de");
   }
 
   @Test
   void testSendAnonymouslyMissingSender() throws Exception {
-    final var payload = new ContactRequestDto(null, null, getMessageSubject(), getMesssageText());
+    final var payload = new ContactRequestDto(null, null, subject, MESSAGE);
 
     mockMvc
         .perform(
@@ -120,19 +127,29 @@ class ContactControllerIntegrationTest extends AbstractEssenciumIntegrationTest 
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(payload)))
         .andExpect(status().isBadRequest());
+
+    assertNoContactMail();
   }
 
-  private String getMessageSubject() {
-    return String.format(
-        "Integration Test – %s – %s", getClass().getSimpleName(), LocalDateTime.now());
+  private void assertContactMail(String senderName, String senderAddress) {
+    MailpitClient.Message mail = mailpit().awaitMessage(subjectQuery());
+
+    assertThat(mail.from().address()).isEqualTo("info@frachtwerk.de");
+    assertThat(mail.to())
+        .extracting(MailpitClient.Address::address)
+        .containsExactly("info@frachtwerk.de");
+    assertThat(mail.replyTo())
+        .extracting(MailpitClient.Address::address)
+        .containsExactly(senderAddress);
+    assertThat(mail.subject()).isEqualTo("New contact mail: " + subject);
+    assertThat(mail.html()).contains(senderName, senderAddress, subject, MESSAGE);
   }
 
-  private String getMesssageText() {
-    return String.format(
-        "OS: %s %s %s<br>User: %s",
-        System.getProperty("os.name"),
-        System.getProperty("os.arch"),
-        System.getProperty("os.version"),
-        System.getProperty("user.name"));
+  private void assertNoContactMail() {
+    assertThat(mailpit().search(subjectQuery())).isEmpty();
+  }
+
+  private String subjectQuery() {
+    return "subject:\"%s\"".formatted(subject);
   }
 }

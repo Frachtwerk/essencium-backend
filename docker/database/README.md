@@ -20,3 +20,7 @@ run `docker-compose down` in this directory
 - right click on `Servers` and select `Create` -> `Server...`
 - in the `General` tab, enter `postgres` as name
 - in the `Connection` tab, enter `postgres` as host name/address, `5432` as port, `postgres` as username and `postgres` as password
+
+## How to read mails
+
+- Mailpit receives mails on `localhost:1025`, its web UI is available at `http://localhost:8025`

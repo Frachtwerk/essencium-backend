@@ -25,6 +25,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/essencium
       SPRING_DATASOURCE_USERNAME: essencium
       SPRING_DATASOURCE_PASSWORD: essencium
+      MAIL_HOST: mailpit
     ports:
       - "127.0.0.1:8098:8098"
     deploy:
@@ -61,6 +62,15 @@ services:
       - pgadmin:/root/.pgadmin
     ports:
       - "127.0.0.1:5050:80"
+
+  mailpit:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   postgres-data:
