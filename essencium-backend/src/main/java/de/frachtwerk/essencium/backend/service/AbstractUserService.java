@@ -275,8 +275,9 @@ public abstract class AbstractUserService<
           }
         });
 
-    if (updates.get(USER_ROLE_ATTRIBUTE) != null) {
-      abortWhenRemovingAdminRole(id, (Set<Role>) updates.get(USER_ROLE_ATTRIBUTE));
+    Set<Role> updatedRoles = (Set<Role>) updates.get(USER_ROLE_ATTRIBUTE);
+    if (updatedRoles != null) {
+      abortWhenRemovingAdminRole(id, updatedRoles);
     }
 
     var userToUpdate = super.patchPreProcessing(id, updates);
