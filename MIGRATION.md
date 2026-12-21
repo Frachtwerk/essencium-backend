@@ -2,13 +2,14 @@
 
 ## Version `4.0.3`
 
-Essencium is now based on Spring Boot 4.2.0. Read the [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes) for your own application, in particular:
+Essencium is now based on Spring Boot 4.2.1. Read the [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes) for your own application, in particular:
 
 - Classes, methods and properties deprecated in Spring Boot 4.0 have been removed. Fix deprecation warnings on 4.1 before upgrading.
 - `server.tomcat.servlet.use-relative-redirects` now defaults to `true`, so Tomcat sends relative `Location` headers. Set it to `false` if a client or proxy relies on absolute redirect URLs.
 - `server.forward-headers-strategy` is deprecated in favor of `server.request.header.forwarded.strategy` (`native` is now `web-server`). `X-Forwarded-Prefix` is only honored with `server.request.header.forwarded.use-prefix: true`.
 - `RestTemplate` and `TestRestTemplate` are deprecated for removal. Use `RestClient` and `RestTestClient` instead.
 - `LongTaskTimer` metrics for observations are no longer created by default (`management.metrics.observations.include-active-long-task-timer`).
+- Spring Framework 7.1.1 limits nested property paths in web data binding (`@ModelAttribute`, form and query parameters) to a depth of 5 and answers deeper paths with 400. JSON request bodies are not affected. Raise the limit with `WebDataBinder.setMaxNestedPathDepth()` in an `@InitBinder` method if needed.
 
 The `spring-boot-properties-migrator` dependency reports configuration keys that need migrating at startup.
 
