@@ -6,6 +6,8 @@
 
 ### 🐞 Bug Fixes
 
+- Values in mail templates are HTML-escaped by default. Line breaks in contact messages are preserved. ⚠️ breaking change ⚠️ for own templates that use `?html`, `<#escape>` or HTML in values, see [MIGRATION.md](MIGRATION.md) (#1146).
+
 ### 🔨 Dependency Upgrades
 
 ## Version `4.1.0`
