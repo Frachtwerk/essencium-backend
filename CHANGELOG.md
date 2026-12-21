@@ -21,14 +21,15 @@
 ### 🔨 Dependency Upgrades
 
 - Upgraded org.springframework.boot:spring-boot-starter-parent from 4.1.2 to 4.2.0 (Spring Framework 7.1.0, Spring Security 7.2.0, Spring Data 2026.1.0, Hibernate ORM 7.4.15, Hibernate Validator 9.1.6, Jackson 3.1.8, Flyway 12.11.0, Micrometer 1.18.0, classmate 1.8.0). See [MIGRATION.md](MIGRATION.md).
-- Upgraded io.sentry:sentry-spring-boot-4 from 8.62.0 to 8.66.0
+- Upgraded io.sentry:sentry-spring-boot-4 from 8.62.0 to 8.68.0
 - Upgraded net.kaczmarzyk:specification-arg-resolver from 4.1.0 to 4.2.1 (`@Spec` gained a `description()` attribute; implemented in `SimpleSpecFactory`)
 - Upgraded org.postgresql:postgresql from 42.7.14 to 42.7.15
-- Upgraded org.springdoc:springdoc-openapi-starter-webmvc-ui from 3.2.0 to 3.2.1
+- Upgraded org.springdoc:springdoc-openapi-starter-webmvc-ui from 3.2.0 to 3.3.0
 - Upgraded com.diffplug.spotless:spotless-maven-plugin from 3.10.4 to 3.12.0
-- Upgraded org.codehaus.mojo:build-helper-maven-plugin from 3.7.0 to 3.8.0
+- Upgraded org.codehaus.mojo:build-helper-maven-plugin from 3.6.2 to 3.9.0
 - Upgraded org.sonarsource.scanner.maven:sonar-maven-plugin from 5.8.0.7211 to 5.9.0.7382
-- Upgraded org.codehaus.mojo:flatten-maven-plugin from 1.9.0 to 1.10.0
+- Upgraded org.codehaus.mojo:flatten-maven-plugin from 1.8.0 to 1.10.1
+- Upgraded org.apache.maven.plugins:maven-surefire-plugin and maven-failsafe-plugin from 3.6.1 to 3.7.0
 
 ### 🧪 Example and Demo Data
 
