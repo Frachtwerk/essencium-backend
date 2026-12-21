@@ -17,10 +17,10 @@
 ### 🐞 Bug Fixes
 
 - Compatibility with Spring Boot 4.2 / Spring Security 7.2:
-  - `DelegatingPermissionEvaluator` is now `@Primary`. Spring Security 7.2 autowires a single `PermissionEvaluator` into its method security configuration and failed to start with `NoUniqueBeanDefinitionException` because of the three candidate beans. `hasPermission()` keeps using `DelegatingPermissionEvaluator` via the expression handler in `MethodSecurityConfig`, so its behavior is unchanged.
-  - `NoopPermissionEvaluator` is no longer a Spring bean (⚠️ breaking change ⚠️ for projects injecting it). See [MIGRATION.md](MIGRATION.md).
-  - Removed `@NotNull` from the `compareTo` parameter of `Translation` and `TranslationDto`. Bean Validation forbids constraints on parameters of overriding methods; with classmate 1.8.0 (Spring Boot 4.2) Hibernate Validator detects this and rejected every insert of a `Translation` with `HV000151`.
-  - Removed `spring.mvc.pathmatch.matching-strategy: ant_path_matcher` from the development applications and the configuration docs. Spring Boot 4.2 removed `ANT_PATH_MATCHER`; the default `PathPatternParser` is used instead.
+    - `DelegatingPermissionEvaluator` is now `@Primary`. Spring Security 7.2 autowires a single `PermissionEvaluator` into its method security configuration and failed to start with `NoUniqueBeanDefinitionException` because of the three candidate beans. `hasPermission()` keeps using `DelegatingPermissionEvaluator` via the expression handler in `MethodSecurityConfig`, so its behavior is unchanged.
+    - `NoopPermissionEvaluator` is no longer a Spring bean (⚠️ breaking change ⚠️ for projects injecting it). See [MIGRATION.md](MIGRATION.md).
+    - Removed `@NotNull` from the `compareTo` parameter of `Translation` and `TranslationDto`. Bean Validation forbids constraints on parameters of overriding methods; with classmate 1.8.0 (Spring Boot 4.2) Hibernate Validator detects this and rejected every insert of a `Translation` with `HV000151`.
+    - Removed `spring.mvc.pathmatch.matching-strategy: ant_path_matcher` from the development applications and the configuration docs. Spring Boot 4.2 removed `ANT_PATH_MATCHER`; the default `PathPatternParser` is used instead.
 - With a servlet path (`spring.mvc.servlet.path`, e.g. `/api`), the default access rules did not match: `/v1/**` did not match `/api/v1/**`, so these requests were excluded from Spring Security. Tokens were ignored (authenticated requests to Essencium endpoints failed with 401), and endpoints without method security were accessible without login. The access rules and the access-token-only paths (`/v1/users/me`, `/v1/api-tokens`) are now relative to the servlet path.
 - Token renewal works below a context path (`server.servlet.context-path`) or a servlet path. The refresh token cookie had the fixed path `/auth/renew`, so browsers did not send it to e.g. `/ctx/api/auth/renew`, and the refresh token was only accepted for the exact request URI `/auth/renew`. Both now include the context path and the servlet path.
 - `POST /v1/set-password` validates its request body: a missing or empty reset token and a password that violates `@StrongPassword` are rejected with 400. See [MIGRATION.md](MIGRATION.md).
@@ -44,7 +44,7 @@
 
 ### 🧪 Example and Demo Data
 
-- Upgraded postgres from 18 to 19 in the docker-compose files for the demo application and the database container. This is a ⚠️ breaking change ⚠️ for local development and CI workflows that rely on the database container, as the data directory is not compatible between major versions. 
+- Upgraded postgres from 18 to 19 in the docker-compose files for the demo application and the database container. This is a ⚠️ breaking change ⚠️ for local development and CI workflows that rely on the database container, as the data directory is not compatible between major versions.
 
 ## Version `4.0.2`
 
@@ -71,7 +71,7 @@
 
 ### 🐞 Bug Fixes
 
-- fixed dockerfiles coping non-existing folders during ci run. 
+- fixed dockerfiles coping non-existing folders during ci run.
 
 ### 🔨 Dependency Upgrades
 
@@ -87,10 +87,10 @@
 ### 🌟 Features
 
 - **Spring Boot 4**
-  - changed from `org.hibernate:hibernate-jpamodelgen` to `hibernate-processor`
-  - changed from `org.springframework.boot:spring-boot-starter-aop` to `spring-boot-starter-aspectj`
-  - Removal of the `layertools` jarmode in Spring Boot 4.1 (https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes#layertools-support). Switched to the `tools` jarmode provided by Spring Boot. All layer-extraction invocations in the Dockerfiles, CI workflows, build scripts, and docs now use `java -Djarmode=tools -jar *.jar extract --layers --destination ./extracted`. As a consequence of the `tools` extraction layout — **not** because `org.springframework.boot.loader.launch.JarLauncher` was deprecated (that class still exists in Spring Boot 4) — the runtime entrypoint now starts the extracted application jar directly (`java -jar *.jar`), matching Spring Boot's official recommended Dockerfile. See `MIGRATION.md` for details.
-  - Migrated the remaining Jackson 2 usage to Jackson 3. Spring Boot 4 ships Jackson 2 support only in a deprecated form and defaults to Jackson 3 (`tools.jackson.*`, provided via `spring-boot-starter-jackson`).
+    - changed from `org.hibernate:hibernate-jpamodelgen` to `hibernate-processor`
+    - changed from `org.springframework.boot:spring-boot-starter-aop` to `spring-boot-starter-aspectj`
+    - Removal of the `layertools` jarmode in Spring Boot 4.1 (https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes#layertools-support). Switched to the `tools` jarmode provided by Spring Boot. All layer-extraction invocations in the Dockerfiles, CI workflows, build scripts, and docs now use `java -Djarmode=tools -jar *.jar extract --layers --destination ./extracted`. As a consequence of the `tools` extraction layout — **not** because `org.springframework.boot.loader.launch.JarLauncher` was deprecated (that class still exists in Spring Boot 4) — the runtime entrypoint now starts the extracted application jar directly (`java -jar *.jar`), matching Spring Boot's official recommended Dockerfile. See `MIGRATION.md` for details.
+    - Migrated the remaining Jackson 2 usage to Jackson 3. Spring Boot 4 ships Jackson 2 support only in a deprecated form and defaults to Jackson 3 (`tools.jackson.*`, provided via `spring-boot-starter-jackson`).
 - Excluded sensitive rights from API tokens. Creating an API token that requests any of the `AdditionalApplicationRights` (`API_DEVELOPER`, `API_TOKEN`, `API_TOKEN_ADMIN`, `SESSION_TOKEN_ADMIN`) is now rejected unconditionally, so a long-lived, non-interactive credential can no longer carry token- or session-management rights. Downstream projects can deny additional rights via `app.auth.token.excluded-rights`. Note: `ApiTokenService` gained a constructor parameter (`AppTokenProperties`) — a ⚠️ breaking change ⚠️ for downstream projects that subclass or instantiate it directly.
 - Replaced command-line `-DskipTests` with `-Dmaven.test.skip=true` across all Dockerfiles, CI workflows, and build scripts. Spring Boot 4.1's Maven plugin no longer honors `-DskipTests` for skipping (test) AOT processing and only reacts to the `maven.test.skip` property (https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes).
 - Javadoc on all configuration properties has been updated
@@ -1099,11 +1099,9 @@ essencium:
 - Upgraded `hibernate-jpamodelgen` from `6.2.1.Final` to `6.2.4.Final`
 - Upgraded `yclonedx-maven-plugin` from `2.7.7` to `2.7.9`
 - removed jetbrains-annotations dependency (see https://git.frachtwerk.de/web-starter/backend/-/issues/190)
-- fix `createdBy` and `updatedBy` being null in PUT requests (
-  see https://git.frachtwerk.de/web-starter/backend/-/issues/128)
+- fix `createdBy` and `updatedBy` being null in PUT requests (see https://git.frachtwerk.de/web-starter/backend/-/issues/128)
 - init `getAllowedMethods()` in AccessAwareController. This method provides a default set of allowed HTTP-Methods and can be overridden if needed. By default, the following methods are offered in the OPTIONS request:
-  `HttpMethod.GET, HttpMethod.HEAD, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE, HttpMethod.OPTIONS` (
-  see https://git.frachtwerk.de/web-starter/backend/-/issues/177)
+  `HttpMethod.GET, HttpMethod.HEAD, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE, HttpMethod.OPTIONS` (see https://git.frachtwerk.de/web-starter/backend/-/issues/177)
 
 ### 🐞 Bug Fixes
 
