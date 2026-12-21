@@ -1,6 +1,14 @@
 # Changelog
 
-## Version `4.0.3-SNAPSHOT`
+## Version `4.2.0-SNAPSHOT`
+
+### 🌟 Features
+
+### 🐞 Bug Fixes
+
+### 🔨 Dependency Upgrades
+
+## Version `4.1.0`
 
 ### 🌟 Features
 
@@ -19,6 +27,7 @@
 - `GET /auth/oauth-registrations` and the logout of OAuth2 users no longer fail for a client registration without a matching `provider` entry; the global defaults and the given redirect URL are used.
 - `DelegatingPermissionEvaluator` returns `false` for a `null` target instead of throwing a `NullPointerException`.
 - The OpenAPI spec no longer marks public endpoints (`/auth/token`, `/auth/oauth-registrations`, `/sentry/**`, `GET /v1/translations/**`, `/v1/reset-credentials`, `/v1/set-password`) as requiring the global security requirement, and documents `/v1/contact` with optional authentication. `POST /auth/renew` and `POST /auth/logout` keep the bearer requirement because their controller checks the token. Security configuration and documentation now share the same rules (`EssenciumEndpointAccess`).
+- The OpenAPI schema of `RoleDto.rights` is an array of unique strings instead of untyped objects.
 
 ### 🧹 Refactoring
 

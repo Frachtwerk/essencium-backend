@@ -1,6 +1,6 @@
 # Migration Guide
 
-## Version `4.0.3`
+## Version `4.1.0`
 
 Essencium is now based on Spring Boot 4.2.1. Read the [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes) for your own application, in particular:
 
