@@ -1,5 +1,18 @@
 # Migration Guide
 
+## Version `4.2.0`
+
+### Values in mail templates are HTML-escaped
+
+`FreeMarkerConfig` sets HTML as output format, so FreeMarker escapes all `${...}` values. This also applies to your own templates rendered with `SimpleMailService.getMessageFromTemplate`.
+
+**Action required:** Check your own templates:
+
+- Remove `?html` and `<#escape>`. FreeMarker rejects them in combination with auto-escaping, and the mail is not sent.
+- Mark values that contain HTML on purpose with `?no_esc`, e.g. `${content?no_esc}`. Never do this for user input.
+- Templates that are not HTML need `<#ftl output_format="plainText">` in the first line.
+- HTML sent to `POST /v1/contact`, e.g. `<br>`, is shown as text. Send line breaks as `\n` instead.
+
 ## Version `4.1.0`
 
 Essencium is now based on Spring Boot 4.2.1. Read the [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes) for your own application, in particular:

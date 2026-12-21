@@ -62,7 +62,7 @@
                                                                     <b>Betreff:</b> ${contactRequest.subject!''}</p>
                                                                 <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">
                                                                     <b>Nachricht:</b></p>
-                                                                <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">${contactRequest.message!''}</p>
+                                                                <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px; white-space: pre-line;">${contactRequest.message!''}</p>
                                                             </td>
                                                         </tr>
                                                     </table>

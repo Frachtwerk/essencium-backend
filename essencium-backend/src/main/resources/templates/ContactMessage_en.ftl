@@ -45,7 +45,7 @@
                                                                 <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;"><b>Email-adress:</b> ${contactRequest.mailAddress!''}</p>
                                                                 <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;"><b>Subject:</b> ${contactRequest.subject!''}</p>
                                                                 <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;"><b>Message:</b></p>
-                                                                <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px;">${contactRequest.message!''}</p>
+                                                                <p style="font-family: sans-serif; font-size: 14px; font-weight: normal; margin: 0; margin-bottom: 15px; white-space: pre-line;">${contactRequest.message!''}</p>
                                                             </td>
                                                         </tr>
                                                     </table>

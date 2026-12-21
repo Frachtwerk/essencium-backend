@@ -21,6 +21,7 @@ package de.frachtwerk.essencium.backend.configuration;
 
 import freemarker.cache.ClassTemplateLoader;
 import freemarker.cache.TemplateLoader;
+import freemarker.core.HTMLOutputFormat;
 import freemarker.template.Configuration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.servlet.view.freemarker.FreeMarkerConfigurer;
@@ -32,6 +33,8 @@ public class FreeMarkerConfig {
     Configuration configuration = new Configuration(Configuration.VERSION_2_3_30);
     TemplateLoader templateLoader = new ClassTemplateLoader(this.getClass(), "/templates");
     configuration.setTemplateLoader(templateLoader);
+    // escape all values by default, the templates also contain user input
+    configuration.setOutputFormat(HTMLOutputFormat.INSTANCE);
     FreeMarkerConfigurer freeMarkerConfigurer = new FreeMarkerConfigurer();
     freeMarkerConfigurer.setConfiguration(configuration);
     return freeMarkerConfigurer;
