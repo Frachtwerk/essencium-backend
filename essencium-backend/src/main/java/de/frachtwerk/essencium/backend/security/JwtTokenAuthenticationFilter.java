@@ -205,7 +205,7 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
   }
 
   private boolean isRefreshTokenAllowed(HttpServletRequest request, String token) {
-    if (request == null || !renewRequestUri(request).equals(request.getRequestURI())) {
+    if (!renewRequestUri(request).equals(request.getRequestURI())) {
       return false;
     }
     Cookie[] cookies = request.getCookies();
@@ -218,9 +218,7 @@ public class JwtTokenAuthenticationFilter<ID extends Serializable>
   }
 
   private boolean isAccessTokenRequired(HttpServletRequest request) {
-    return request != null
-        && accessTokenOnlyRequestMatcher != null
-        && accessTokenOnlyRequestMatcher.matches(request);
+    return accessTokenOnlyRequestMatcher != null && accessTokenOnlyRequestMatcher.matches(request);
   }
 
   @Override

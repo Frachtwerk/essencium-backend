@@ -444,7 +444,7 @@
                                     <compilerArgs combine.children="append">
                                         <arg>-XDcompilePolicy=simple</arg>
                                         <arg>--should-stop=ifError=FLOW</arg>
-                                        <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:WARN -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract -XepOpt:NullAway:ExcludedFieldAnnotations=jakarta.persistence.PersistenceContext,org.springframework.beans.factory.annotation.Value</arg>
+                                        <arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:WARN -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepOpt:NullAway:CustomContractAnnotations=org.springframework.lang.Contract -XepOpt:NullAway:ExcludedFieldAnnotations=jakarta.persistence.PersistenceContext,org.springframework.beans.factory.annotation.Value</arg>
                                     </compilerArgs>
                                     <annotationProcessorPaths combine.children="append">
                                         <path>

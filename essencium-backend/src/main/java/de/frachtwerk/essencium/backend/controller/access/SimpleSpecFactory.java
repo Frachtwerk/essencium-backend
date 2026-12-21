@@ -147,8 +147,9 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
       }
 
       @Override
+      @SuppressWarnings("NullAway") // a SpEL expression may evaluate to null
       public String[] constVal() {
-        return new @Nullable String[] {value};
+        return new String[] {value};
       }
 
       @Override

@@ -118,38 +118,44 @@ public class AccessAwareSpecArgResolver<
         Level level = getLevel(parameter);
         log.trace("Found annotations on level {}.", level);
 
-        OwnershipSpec spec = getAnnotation(parameter, OwnershipSpec.class, level);
-        if (spec != null) {
-          log.trace("Found {}.", OwnershipSpec.class.getSimpleName());
-          factory.addSpec(spec);
-        }
-        OwnershipSpec.And and = getAnnotation(parameter, OwnershipSpec.And.class, level);
-        if (and != null) {
-          log.trace("Found {}.", OwnershipSpec.And.class.getSimpleName());
-          factory.addSpec(and);
-        }
-        OwnershipSpec.Or or = getAnnotation(parameter, OwnershipSpec.Or.class, level);
-        if (or != null) {
-          log.trace("Found {}.", OwnershipSpec.Or.class.getSimpleName());
-          factory.addSpec(or);
-        }
-        OwnershipSpec.Disjunction dis =
-            getAnnotation(parameter, OwnershipSpec.Disjunction.class, level);
-        if (dis != null) {
-          log.trace("Found {}.", OwnershipSpec.Disjunction.class.getSimpleName());
-          factory.addSpec(dis);
-        }
-        OwnershipSpec.Conjunction con =
-            getAnnotation(parameter, OwnershipSpec.Conjunction.class, level);
-        if (con != null) {
-          log.trace("Found {}.", OwnershipSpec.Conjunction.class.getSimpleName());
-          factory.addSpec(con);
-        }
+        addOwnershipSpecs(parameter, level, factory);
 
         return accumulateSpecs(parameter, baseList);
       }
     }
     return null;
+  }
+
+  private void addOwnershipSpecs(
+      MethodParameter parameter, Level level, SpecAnnotationFactory<AUTHUSER, ID> factory)
+      throws Exception {
+    OwnershipSpec spec = getAnnotation(parameter, OwnershipSpec.class, level);
+    if (spec != null) {
+      log.trace("Found {}.", OwnershipSpec.class.getSimpleName());
+      factory.addSpec(spec);
+    }
+    OwnershipSpec.And and = getAnnotation(parameter, OwnershipSpec.And.class, level);
+    if (and != null) {
+      log.trace("Found {}.", OwnershipSpec.And.class.getSimpleName());
+      factory.addSpec(and);
+    }
+    OwnershipSpec.Or or = getAnnotation(parameter, OwnershipSpec.Or.class, level);
+    if (or != null) {
+      log.trace("Found {}.", OwnershipSpec.Or.class.getSimpleName());
+      factory.addSpec(or);
+    }
+    OwnershipSpec.Disjunction dis =
+        getAnnotation(parameter, OwnershipSpec.Disjunction.class, level);
+    if (dis != null) {
+      log.trace("Found {}.", OwnershipSpec.Disjunction.class.getSimpleName());
+      factory.addSpec(dis);
+    }
+    OwnershipSpec.Conjunction con =
+        getAnnotation(parameter, OwnershipSpec.Conjunction.class, level);
+    if (con != null) {
+      log.trace("Found {}.", OwnershipSpec.Conjunction.class.getSimpleName());
+      factory.addSpec(con);
+    }
   }
 
   enum Level {

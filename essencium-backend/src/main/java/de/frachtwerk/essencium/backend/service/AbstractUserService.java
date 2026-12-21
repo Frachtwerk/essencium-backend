@@ -235,7 +235,8 @@ public abstract class AbstractUserService<
 
   @Override
   protected USER patchPreProcessing(ID id, Map<String, @Nullable Object> fieldUpdates) {
-    final HashMap<String, Object> updates = new HashMap<>(fieldUpdates); // make sure map is mutable
+    final HashMap<String, @Nullable Object> updates =
+        new HashMap<>(fieldUpdates); // make sure map is mutable
     Optional.ofNullable(fieldUpdates.get(USER_ROLE_ATTRIBUTE))
         .ifPresent(o -> {
           if (o instanceof Collection<?> objects) {
@@ -383,12 +384,12 @@ public abstract class AbstractUserService<
     return create(user);
   }
 
-  public USER getCompleteUserFromAUTHUSERDetails(final AUTHUSER AUTHUSERDetails) {
+  public USER getCompleteUserFromAUTHUSERDetails(final AUTHUSER authUserDetails) {
     return userRepository
-        .findById(AUTHUSERDetails.getId())
+        .findById(authUserDetails.getId())
         .orElseThrow(() ->
             new ResourceNotFoundException(
-                String.format("user with id '%s' not found", AUTHUSERDetails.getId())));
+                String.format("user with id '%s' not found", authUserDetails.getId())));
   }
 
   private AUTHUSER principalAsUser(@Nullable Principal principal) {

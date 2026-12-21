@@ -136,6 +136,8 @@ public class RoleController {
     return roleService.save(role);
   }
 
+  // the values may be null, but @Nullable would change the OpenAPI schema of the request body
+  @SuppressWarnings("NullAway")
   @PatchMapping(value = "/{name}")
   @Parameter(
       in = ParameterIn.PATH,

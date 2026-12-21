@@ -136,7 +136,7 @@ public class OAuth2SuccessHandler<
 
         log.info("got successful oauth login for {}", userInfo.getUsername());
 
-        HashMap<String, Object> patch =
+        HashMap<String, @Nullable Object> patch =
             getPatchMap(oAuth2AuthenticationToken, userInfo, clientProvider);
         userService.patch(Objects.requireNonNull(user.getId()), patch);
         redirectHandler.setToken(
@@ -169,11 +169,11 @@ public class OAuth2SuccessHandler<
     }
   }
 
-  private HashMap<String, Object> getPatchMap(
+  private HashMap<String, @Nullable Object> getPatchMap(
       OAuth2AuthenticationToken oAuth2AuthenticationToken,
       UserInfoEssentials userInfo,
       OAuth2ClientRegistrationProperties.ClientProvider clientProvider) {
-    HashMap<String, Object> patch = new HashMap<>();
+    HashMap<String, @Nullable Object> patch = new HashMap<>();
 
     patch.put("firstName", userInfo.getFirstName());
     patch.put("lastName", userInfo.getLastName());
@@ -227,7 +227,8 @@ public class OAuth2SuccessHandler<
         String firstName = (principal).getUserInfo().getGivenName();
         String lastName = (principal).getUserInfo().getFamilyName();
         if (Objects.isNull(firstName) || Objects.isNull(lastName)) {
-          String[] name = StringUtils.parseFirstLastName(principal.getAttribute(OIDC_NAME_ATTR));
+          @Nullable String[] name =
+              StringUtils.parseFirstLastName(principal.getAttribute(OIDC_NAME_ATTR));
           userInfo.setFirstName(name[0]);
           userInfo.setLastName(name[1]);
         } else {

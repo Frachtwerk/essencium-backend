@@ -39,6 +39,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
@@ -158,7 +159,7 @@ public class DefaultUserInitializer<
     Set<String> propertyRoles = getRoles(userProperties);
     roles.addAll(propertyRoles);
 
-    Map<String, Object> updates = new HashMap<>();
+    Map<String, @Nullable Object> updates = new HashMap<>();
     updates.put(USER_FIELD_ROLES, roles);
     for (Map.Entry<String, Object> entry : userProperties.entrySet()) {
       if (entry.getKey().equals(USER_FIELD_ROLES)
@@ -169,7 +170,7 @@ public class DefaultUserInitializer<
       updates.put(entry.getKey(), entry.getValue());
     }
 
-    userService.patch(user.getId(), updates);
+    userService.patch(Objects.requireNonNull(user.getId()), updates);
     log.info("Updated user with id {}", user.getId());
   }
 
