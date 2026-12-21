@@ -36,12 +36,14 @@ import java.util.Objects;
 import java.util.Optional;
 import net.kaczmarzyk.spring.data.jpa.domain.PathSpecification;
 import net.kaczmarzyk.spring.data.jpa.utils.QueryContext;
+import org.jspecify.annotations.Nullable;
 
 public class ApiTokenEquals extends PathSpecification<ApiToken> {
   @Serial private static final long serialVersionUID = 1L;
   private final String paramValue;
 
-  public ApiTokenEquals(QueryContext queryContext, String path, String[] httpParamValues) {
+  public ApiTokenEquals(
+      QueryContext queryContext, String path, String @Nullable [] httpParamValues) {
     super(queryContext, path);
     if (httpParamValues == null || httpParamValues.length != 1) {
       throw new InvalidInputException();

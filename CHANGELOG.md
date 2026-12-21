@@ -21,7 +21,7 @@
 
 ### 🧹 Refactoring
 
-- Nullness is declared with [JSpecify](https://jspecify.dev) instead of Jakarta `@NotNull`, `jakarta.annotation.Nullable` and Lombok `@NonNull` (#380). All packages except `model` and `configuration.properties` are `@NullMarked`, and NullAway reports violations as compiler warnings. Jakarta annotations remain where they are evaluated at runtime: entities, DTOs, configuration properties and controller parameters. See [MIGRATION.md](MIGRATION.md).
+- Nullness is declared with [JSpecify](https://jspecify.dev) instead of Jakarta `@NotNull`, `jakarta.annotation.Nullable` and Lombok `@NonNull` (#380). All packages except those with entities, DTOs, representations and configuration properties are `@NullMarked`, and NullAway reports violations as compiler warnings. Jakarta annotations remain where they are evaluated at runtime: entities, DTOs, configuration properties and controller parameters. See [MIGRATION.md](MIGRATION.md).
 
 ### 🔨 Dependency Upgrades
 

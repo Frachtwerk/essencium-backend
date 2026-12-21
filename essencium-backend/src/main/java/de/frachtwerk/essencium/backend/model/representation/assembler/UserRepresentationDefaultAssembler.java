@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.model.representation.assembler;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseUser;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -27,6 +28,6 @@ public class UserRepresentationDefaultAssembler
     extends AbstractRepresentationAssembler<AbstractBaseUser, AbstractBaseUser> {
   @Override
   public AbstractBaseUser toModel(AbstractBaseUser entity) {
-    return entity;
+    return Objects.requireNonNull(entity, "entity must not be null");
   }
 }

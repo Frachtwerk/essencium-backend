@@ -96,7 +96,7 @@ public class AuthenticationController {
   private final OAuth2ClientRegistrationProperties oAuth2ClientRegistrationProperties;
   private final AppOAuth2Properties appOAuth2Properties;
 
-  public static String getBearerTokenHeader(HttpServletRequest request) {
+  public static @Nullable String getBearerTokenHeader(HttpServletRequest request) {
     return request.getHeader(HttpHeaders.AUTHORIZATION);
   }
 
