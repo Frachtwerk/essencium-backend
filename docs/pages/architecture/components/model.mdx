@@ -5,10 +5,9 @@ import { Callout } from 'nextra/components'
 The `AbstractBaseModel` class is an abstract class designed to be extended or implemented in your Spring Boot application. It provides a set of common attributes that are useful for all classes in your application.
 
 <Callout>
-  Developers must either utilize one of the Model Libraries or implement the ID
-  in their respective applications. The same goes for the User: the libraries
-  provide it completely, but if one chooses only the basic back-end, they need
-  to finalize the User themselves.
+  Entities either extend one of the ID base classes `UUIDModel`,
+  `SequenceIdModel` or `IdentityIdModel`, or declare the ID themselves. The user
+  entity extends `AbstractBaseUser<ID>` and always declares its ID itself.
 </Callout>
 
 ### Overview

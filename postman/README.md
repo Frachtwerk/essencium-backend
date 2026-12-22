@@ -4,14 +4,12 @@ Essencium comes with a Postman collection that provides pre-built request exampl
 
 ## How to use
 ### Step 1: Import collection
-![](../doc/assets/postman1.png)
 
 1. Go to `Import` (top left, next to `New`)
 1. Select the file `postman/Essencium Backend.postman_collection.json`
 1. Import it
 
 ### Step 2: Import environment
-![](../doc/assets/postman2.png)
 
 1. Click the settings icon (top right, next to the 👁 icon)
 1. Click `Import`
@@ -21,5 +19,4 @@ Essencium comes with a Postman collection that provides pre-built request exampl
 
 ## Automated API-Testing with `newman`
 
-see [/docker/newman/README.md](../docker/newman/README.md)
-Simply run `postman/build_docker_image.sh`.
+See [docker/newman/README.md](../docker/newman/README.md).

@@ -75,20 +75,20 @@ The `essencium-backend-development` module, as part of the Spring Starter projec
 
 ## ID-Models
 
-These three libraries provide different options for managing the unique identifier (ID) of entities in your application. The type of ID you choose can significantly impact the efficiency and scalability of your data model:
+`essencium-backend` provides three base classes for the ID of your entities, in the package `de.frachtwerk.essencium.backend.model`. All of them extend `AbstractBaseModel`. The type of ID you choose can significantly impact the efficiency and scalability of your data model:
 
 ### Identity Model
 
-`essencium-backend-identity-model` library supports an identity column in the database for unique ID generation. This approach is often used when the database itself manages the creation of unique identifiers, often through an auto-incrementing field.
+`IdentityIdModel` uses an identity column (`GenerationType.IDENTITY`), so the database creates the ID, often through an auto-incrementing field.
 
 ### Sequence Model
 
-`essencium-backend-sequence-model` library provides a sequence-based ID model. This model is useful when you want more control over the unique identifier creation, such as when you need to create IDs in a particular sequence.
+`SequenceIdModel` uses the database sequence `hibernate_sequence` (`GenerationType.SEQUENCE`). This model is useful when you want more control over the creation of IDs.
 
 ### UUID Model
 
-`essencium-backend-uuid-model` library facilitates the use of Universally Unique Identifiers (UUIDs) as IDs. UUIDs can be beneficial when you need a unique identifier that can be generated independently across different systems but still maintain uniqueness.
+`UUIDModel` uses Universally Unique Identifiers (`GenerationType.UUID`). UUIDs can be generated independently across different systems and still stay unique.
 
 ---
 
-By modularizing these identity models into separate libraries, the project provides a flexible structure that allows developers to select the most suitable ID model for their specific application requirements. This structure encourages a clean architecture by segregating different concerns into separate, interchangeable components.
+The user entity extends `AbstractBaseUser<ID>` and declares its ID field itself. `essencium-backend-development` uses `Long` IDs with a sequence, `essencium-backend-development-uuid` uses `UUID` IDs.

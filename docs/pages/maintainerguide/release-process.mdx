@@ -8,86 +8,72 @@ The Essencium Backend follows Semantic Versioning (SemVer) with the format `MAJO
 - **MINOR**: New functionality in a backward-compatible manner
 - **PATCH**: Backward-compatible bug fixes
 
+All work happens on `main`, which carries the next `-SNAPSHOT` version. There is no develop branch.
+
 ## Release Workflow
 
-### 1. Prepare Release
+### 1. Prepare the release
 
-- Update version in `pom.xml`
-- Update `CHANGELOG.md` with release notes
-- Update `MIGRATION.md` if breaking changes exist
-- Create a release branch: `release/vX.Y.Z`
-
-### 2. Testing
-
-- Run full test suite: `mvn clean test`
-- Run integration tests: `mvn clean verify`
-- Verify Docker build: `docker build .`
-
-### 3. Documentation
-
-- Update API documentation
-- Review and update README if needed
-- Ensure all new features are documented
-
-### 4. Create Release
+Create a branch `release/X.Y.Z` from `main` and set the version in all modules:
 
 ```bash
-# Tag the release
-git tag -a vX.Y.Z -m "Release version X.Y.Z"
+mvn versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false
+```
 
-# Push tag
+In the same branch:
+
+- Rename the `` ## Version `X.Y.Z-SNAPSHOT` `` section in `CHANGELOG.md` to `` ## Version `X.Y.Z` `` and remove empty subsections.
+- Do the same in `MIGRATION.md` if the release requires changes in consuming projects.
+
+Open a pull request to `main`. CI (`dev.yml`) runs the unit and integration tests and tests both development applications.
+
+### 2. Tag the release
+
+After the merge, tag the merge commit on `main` and push the tag:
+
+```bash
+git tag vX.Y.Z <merge-commit>
 git push origin vX.Y.Z
 ```
 
-### 5. Deploy to Maven Repository
+Push the tag from your own account. Tags created with the `GITHUB_TOKEN` do not trigger workflows.
+
+### 3. Release workflow
+
+The tag starts `.github/workflows/release_and_deploy.yml`, which:
+
+- runs the unit and integration tests and a Trivy scan,
+- creates the GitHub release, with the release notes taken from the matching `CHANGELOG.md` section,
+- builds and pushes the demo images `ghcr.io/frachtwerk/essencium-backend-development` and `frachtwerk/essencium-backend-demo` with the tags `latest` and `X.Y.Z`,
+- deploys `essencium-backend` to Maven Central (`mvn deploy -pl essencium-backend -Prelease`, signed with GPG).
+
+No manual `mvn deploy` is needed. If the workflow did not start, run it manually via `workflow_dispatch` and select the release **tag** as the ref, not `main`: the workflow derives the version and the release from `github.ref`.
+
+### 4. Next snapshot version
+
+Open a second pull request that sets the next snapshot version and adds an empty CHANGELOG section for it:
 
 ```bash
-mvn clean deploy
+mvn versions:set -DnewVersion=X.Y.(Z+1)-SNAPSHOT -DgenerateBackupPoms=false
 ```
-
-### 6. Post-Release
-
-- Merge release branch to main
-- Update develop branch with next snapshot version
-- Announce release to team/users
 
 ## Hotfix Process
 
-For critical bugs in production:
+For critical bugs in a released version:
 
-1. Create hotfix branch from main: `hotfix/vX.Y.Z+1`
-2. Fix the issue
-3. Test thoroughly
-4. Follow release process for patch version
+1. Fix the issue on `main` via a regular pull request.
+2. Release a patch version as described above.
 
 ## Changelog Format
 
-Use the following format for `CHANGELOG.md`:
+`CHANGELOG.md` uses one section per version. The release workflow splits the file at the line prefix `## Version ` (repository variable `VERSION_DIVIDER`), so keep this heading format:
 
 ```markdown
-## [X.Y.Z] - YYYY-MM-DD
+## Version `X.Y.Z`
 
-### Added
+### 🌟 Features
 
-- New features
+### 🐞 Bug Fixes
 
-### Changed
-
-- Changes in existing functionality
-
-### Deprecated
-
-- Soon-to-be removed features
-
-### Removed
-
-- Removed features
-
-### Fixed
-
-- Bug fixes
-
-### Security
-
-- Security fixes
+### 🔨 Dependency Upgrades
 ```

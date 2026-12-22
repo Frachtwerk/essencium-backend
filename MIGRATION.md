@@ -11,7 +11,7 @@ Essencium is now based on Spring Boot 4.2.1. Read the [Spring Boot 4.2 Release N
 - `LongTaskTimer` metrics for observations are no longer created by default (`management.metrics.observations.include-active-long-task-timer`).
 - Spring Framework 7.1.1 limits nested property paths in web data binding (`@ModelAttribute`, form and query parameters) to a depth of 5 and answers deeper paths with 400. JSON request bodies are not affected. Raise the limit with `WebDataBinder.setMaxNestedPathDepth()` in an `@InitBinder` method if needed.
 
-The `spring-boot-properties-migrator` dependency reports configuration keys that need migrating at startup.
+Adding the `spring-boot-properties-migrator` dependency temporarily (it is not part of Essencium) reports configuration keys that need migrating at startup.
 
 ### `NoopPermissionEvaluator` is no longer a Spring bean
 

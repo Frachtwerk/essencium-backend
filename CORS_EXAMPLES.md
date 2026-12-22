@@ -57,7 +57,7 @@ app:
       - https://admin.example.com
 
     # Additional wildcard patterns
-    # WARNING: allowed-origin-patterns takes precedence and overrides allowed-origins!
+    # WARNING: a non-empty allowed-origin-patterns takes precedence and overrides allowed-origins!
     # Use EITHER allowed-origins OR allowed-origin-patterns
     allowed-origin-patterns: [ ]
 
@@ -68,7 +68,7 @@ app:
     max-age: 3600
 ```
 
-**Important**: If `allowed-origin-patterns` is set (even if empty), it takes precedence!
+**Important**: If `allowed-origin-patterns` is not empty, it takes precedence and `allowed-origins` is ignored. An empty list falls back to `allowed-origins`.
 
 ---
 
