@@ -2,9 +2,9 @@
 
 The Right Management deals with role-related classes which are essential in managing access rights or permissions within your application.
 
-1. `RightController`: This class maps to the `/v1/rights` endpoint and is responsible for handling HTTP requests related to rights. It is only active if the `essencium-backend.overrides.right-controller` property is false or missing. It exposes an HTTP GET endpoint to list all the available rights in the system. An OPTIONS method is also present which returns the allowed methods on this endpoint.
+1. `RightController`: This class maps to the `/v1/rights` endpoint and is responsible for handling HTTP requests related to rights. It is only active if the `essencium.overrides.right-controller` property is false or missing. It exposes an HTTP GET endpoint to list all the available rights in the system. An OPTIONS method is also present which returns the allowed methods on this endpoint.
 
-2. `Right`: This class models the concept of a 'Right' in the application. It is an implementation of `GrantedAuthority`, a Spring Security interface that represents an authority granted to an Authentication object. It has fields for `authority`, which is unique, and `description`. It is both an `Entity` (meaning instances can be persisted to the database) and an `Embeddable` (meaning instances can be embedded in other entities).
+2. `Right`: This class models the concept of a 'Right' in the application. It is an implementation of `GrantedAuthority`, a Spring Security interface that represents an authority granted to an Authentication object. It has fields for `authority`, which is unique, and `description`. It is an `Entity`, meaning instances are persisted to the database.
 
 3. `RightService`: This service layer class handles the business logic for rights, backed by a `RightRepository` for data access. It provides methods like `deleteByAuthority`, `getAll`, `create`, and `update`. In addition to basic CRUD functionality, it also provides some additional methods. The `deleteByAuthority` method, for instance, first removes the right from any roles that have it before deleting the right itself. It interacts with `RoleService`, indicating a close collaboration between roles and rights in the system.
 

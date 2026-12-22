@@ -15,9 +15,6 @@ logging:
 # Configure server settings
 server:
   port: 8098  # Set server port to 8098
-  error:
-    include-message: always  # Always include error messages
-    include-stacktrace: never  # Never include stacktraces in errors
 
 # Configure Spring settings
 spring:
@@ -36,10 +33,14 @@ spring:
     enabled: false  # disable web mvc template rendering
   mvc:
     dispatch-trace-request: true  # Enable trace request dispatching
+  web:
+    error:
+      include-message: always  # Always include error messages
+      include-stacktrace: never  # Never include stacktraces in errors
 
   # Configure Flyway for database migrations
   flyway:
-    enabled: true
+    enabled: false  # Enabled in the postgres profile, which uses ddl-auto: validate
     user: ${spring.datasource.username}  # Set user from datasource settings
     password: ${spring.datasource.password}  # Set password from datasource settings
     url: ${spring.datasource.url}  # Set url from datasource settings
@@ -105,7 +106,7 @@ app:
   url: http://${app.domain}:8098
   auth:
     jwt: # Configure JWT settings
-      access-token-expiration: 86400 # 24 hours
+      access-token-expiration: 900 # 15 minutes
       refresh-token-expiration: 2592000 # 30 days
       issuer: Frachtwerk GmbH # Set JWT issuer
       cleanup-interval: 3600 # 1 hour
@@ -113,7 +114,11 @@ app:
 
 
   cors:
-    allow: false # Disable CORS
+    allowed-origins: # Exact origins allowed for CORS requests
+      - http://localhost:3000
+      - http://localhost:5173
+      - http://localhost:8098
+    # allowed-origin-patterns: # Used instead of allowed-origins if not empty
 
   security:
     min-password-strength: 3 # Set minimum password strength to 3

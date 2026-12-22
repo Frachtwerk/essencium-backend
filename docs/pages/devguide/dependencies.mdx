@@ -6,10 +6,6 @@ In this post, we'll dive deeper into the specific dependencies that you may enco
 
 The `spring-boot-starter-parent` dependency in Spring Boot is a special starter project that provides default configurations for your application and a complete dependency tree to quickly build your [Spring Boot project](https://www.baeldung.com/spring-boot-starter-parent). It also provides a dependency-management section, allowing you to omit version tags for dependencies you are using in your `pom.xml`.
 
-## Spring Boot Properties Migrator
-
-`spring-boot-properties-migrator` is a special dependency introduced to smoothen the transition between major Spring Boot versions, such as migrating from Spring Boot 2.7.x to 3.0.y and later. As Spring Boot evolves, certain properties can get renamed, removed, or otherwise altered. This library provides a mechanism to ease this migration by suggesting the necessary changes to your `application.properties` or `application.yml` files to match the new version.
-
 ## Spring Boot Starter Actuator
 
 `spring-boot-starter-actuator` is part of the Spring Boot project. It provides several production-ready features out of the box, such as monitoring and managing your application. With it, you can expose operational information of your application like metrics, audit, health, HTTP trace, info, loggers, and more through HTTP endpoints or JMX. This module is very useful to understand the running application's behavior in a production environment. One use case used in Essencium is the provision of a health endpoint to monitor the application status in Docker or Kubernetes environments, for example, and to be able to restart the application in the event of an error.
@@ -22,9 +18,9 @@ The `spring-boot-starter-parent` dependency in Spring Boot is a special starter 
 
 Security is a crucial aspect of any application. `spring-boot-starter-security` provides default configurations and simplifies the integration of Spring Security within a Spring Boot application. It helps developers handle various security aspects of an application, like authentication, authorization, protection against attacks (like session fixation, clickjacking, etc.), and many other security features.
 
-## Spring Boot Starter Web
+## Spring Boot Starter Web MVC
 
-`spring-boot-starter-web` is a cornerstone for developing web applications, including RESTful applications, using Spring MVC. It brings in a suite of dependencies required for web development, such as embedded Tomcat server, Spring MVC, Jackson for JSON binding, Validator, and others. This starter makes the process of building a web application straightforward.
+`spring-boot-starter-webmvc` is a cornerstone for developing web applications, including RESTful applications, using Spring MVC. It brings in a suite of dependencies required for web development, such as embedded Tomcat server, Spring MVC, Jackson for JSON binding, Validator, and others. This starter makes the process of building a web application straightforward.
 
 ## Spring Boot Starter Validation
 
@@ -87,9 +83,9 @@ This is a mailing library, providing capabilities to send emails from Java appli
 
 Lombok is a library that helps to reduce boilerplate code by providing annotations to generate common methods, such as getters, setters, toString, and hashCode. It also provides annotations to generate constructors and builders.
 
-## Sentry Spring Boot Starter Jakarta
+## Sentry Spring Boot 4
 
-The `Sentry Spring Boot Starter Jakarta` dependency in Spring Boot is a variant of Sentry specifically designed for [Spring Boot 3](https://docs.sentry.io/platforms/java/guides/spring-boot/). It enhances Sentry's integration with Spring Boot to manage fine-grained configurations, automatically include the release when Spring Boot Git integration is configured, and register necessary beans.
+`sentry-spring-boot-4` integrates [Sentry](https://docs.sentry.io/platforms/java/guides/spring-boot/) with Spring Boot 4. It reports errors to Sentry, includes the release when Spring Boot Git integration is configured, and registers the necessary beans.
 
 ## okapi-lib-xliff2
 
@@ -104,14 +100,10 @@ The `jjwt-impl` and `jjwt-jackson` dependencies in Spring Boot are part of the J
 
 The `specification-arg-resolver` dependency in Spring Boot is a library that provides an alternative API for filtering data with Spring MVC and Spring Data JPA. It transforms HTTP parameters into a `Specification` object, ready to use with Spring Data repositories.
 
-## commons-logging
-
-The `commons-logging` dependency in Spring Boot is a part of the Apache Commons Logging library, which provides a simple and generalized log interface to various logging libraries. It allows Spring Boot to remain agnostic to the specific logging implementation, making it flexible for developers to choose their preferred logging framework.
-
 ## zxcvbn
 
 The `zxcvbn` dependency in Spring Boot is a part of the Dropbox's zxcvbn library, which provides a realistic password strength estimation. It uses pattern matching and conservative estimation to recognize common passwords, common names and surnames, popular English words, and other common patterns like dates, repeats (aaa), sequences (abcd), keyboard patterns (qwertyuiop), and l33t speak.
 
-## hibernate-jpamodelgen
+## hibernate-processor
 
-The `hibernate-jpamodelgen` dependency in Spring Boot is a part of the Hibernate ORM framework, which provides an annotation processor to generate JPA 2 static metamodel classes. This helps in creating type-safe queries, improving the robustness of your application by catching errors at compile-time rather than at runtime.
+`hibernate-processor` (formerly `hibernate-jpamodelgen`) is an annotation processor of Hibernate ORM that generates the JPA static metamodel classes. This helps in creating type-safe queries, improving the robustness of your application by catching errors at compile-time rather than at runtime.

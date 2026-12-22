@@ -50,15 +50,25 @@ There might be cases in which you may want to programatically extend specificati
 
 ### Configuraing meta classes
 
-To make use of meta classes, the following dependecy needs to be included to the project, which causes those classes to be generated.
+To make use of meta classes, add `hibernate-processor` as an annotation processor, so that those classes are generated. The version is managed by `spring-boot-starter-parent`:
 
 ```xml copy
-<dependency>
-    <groupId>org.hibernate</groupId>
-    <artifactId>hibernate-jpamodelgen</artifactId>
-    <version>5.3.7.Final</version>
-</dependency>
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-compiler-plugin</artifactId>
+    <configuration>
+        <annotationProcessorPaths>
+            <path>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-processor</artifactId>
+                <version>${hibernate.version}</version>
+            </path>
+        </annotationProcessorPaths>
+    </configuration>
+</plugin>
 ```
+
+If your project already declares `annotationProcessorPaths` (e.g. for Lombok), add the path there.
 
 #### IntelliJ
 
@@ -66,6 +76,6 @@ In addition, your IDE needs to be aware of the meta classes. For IntelliJ, perfo
 
 1. Enable annotation processing
    - `File -> Settings -> Build, Execution, Deployment -> Annotation Processors -> Enable annotation processing`
-   - Add `org.hibernate.jpamodelgen.JPAMetaModelEntityProcessor` as a _Processor FQ Name_ under _Annotation processors_
+   - Select _Obtain processors from project classpath_ or let IntelliJ import the processor path from Maven
 1. Add the _generated sources_ root to your classpath
    - Right click `target -> generated-sources` folder and `Mark directory as -> Sources root`

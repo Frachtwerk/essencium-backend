@@ -108,9 +108,9 @@ The restriction to owned entities is applied at database level to safe resources
 
 ### Prerequisites
 
-The restrictions can only be applied to controller methods that have a parameter of a type that inherits from `Specification<?>`. That means that an interface that extends `Specificaton` for the entity type annotated with the `@Spec` annotation in [tkaczmarzyk / specification-arg-resolver](https://github.com/tkaczmarzyk/specification-arg-resolver) must be declared. The method parameter is resolved using the query parameters of the requests and the restriction if it is applied. The specification parameter can then by used to test access either to a single entity using `AbtractEntityService#testAccess` or filter a list of entities based on the restriction and other filter using the `AbstractCrudService#getAllFiltered` method or other methods using a Specification parameter.
+The restrictions can only be applied to controller methods that have a parameter of a type that inherits from `Specification<?>`. That means that an interface that extends `Specificaton` for the entity type annotated with the `@Spec` annotation in [tkaczmarzyk / specification-arg-resolver](https://github.com/tkaczmarzyk/specification-arg-resolver) must be declared. The method parameter is resolved using the query parameters of the requests and the restriction if it is applied. The specification parameter can then by used to test access either to a single entity using `AbstractEntityService#testAccess` or filter a list of entities based on the restriction and other filter using the `AbstractCrudService#getAllFiltered` method or other methods using a Specification parameter.
 
-If the annotations are used on the entity type the controller type additionally needs to be annotated with `@ExposesResourcesFor`. A convenient way of using this annotation is in conjunction with `AccessAwareController`.
+If the annotations are used on the entity type the controller type additionally needs to be annotated with `@ExposesEntity`. A convenient way of using this annotation is in conjunction with `AbstractAccessAwareController`.
 
 ### Example ProjectController
 
@@ -121,7 +121,7 @@ Let's consider a REST controller that serves endpoints for the `Project` entity.
 @RequestMapping("/v1/projects")
 @RestrictAccessToOwnedEntities(rights = "PROJECT_READ_OWN")
 @OwnershipSpec(path = "pm.id", userAttribute = "id", spec = Equal.class, joins = @Join(path = "projectManager", alias = "pm"))
-public class ProjectController extends AccessAwareController<Project, ProjectInput, ProjectRepresentation, PagedModel<ProjectRepresentation>, ProjectSpec> {
+public class ProjectController extends AbstractAccessAwareController<Project, Long, ProjectInput, ProjectRepresentation, ProjectSpec> {
   @Autowired
   public ProjectController(ProjectService service) {
     super(service);
@@ -130,7 +130,7 @@ public class ProjectController extends AccessAwareController<Project, ProjectInp
   @Override
   @GetMapping
   @Secured({"PROJECT_READ_ALL", "PROJECT_READ_OWN"})
-  public PagedModel<ProjectRepresentation> findAll(ProjectSpec specification, Pageable pageable) {
+  public Page<ProjectRepresentation> findAll(ProjectSpec specification, Pageable pageable) {
     return super.findAll(specification, pageable);
   }
 
@@ -145,9 +145,9 @@ The `path` parameter specifies which property should be checked against a users'
 
 Finally, the operator to check both values with is specified with the `spec` parameter, which is `Equal.class`. This, again, can be skipped as it is the default.
 
-Note that the annotations can also be placed on the `findAll` method or the `Project` type, if `ProjectController` is annotated with `@ExposesResourcesFor(Project.class)`.
+Note that the annotations can also be placed on the `findAll` method or the `Project` type, if `ProjectController` is annotated with `@ExposesEntity(Project.class)`.
 
-The controller class inherits from `AccessAwareController` which means that default GET /, GET `/{id}`, PUT, PATCH and DELETE requests are augmented with the access check specified in these annotations. The superclass also takes care of converting the entities retrieved by the respective service to an output format. `ProjectRepresentation` is used for outputting single entities while `PagedModel<ProjectRepresentation>` is used for collections of entities in a paged style. The conversion is handled by two abstract methods, not shown in the example, which need to be implemented by `ProjectController`.
+The controller class inherits from `AbstractAccessAwareController` which means that default GET /, GET `/{id}`, PUT, PATCH and DELETE requests are augmented with the access check specified in these annotations. The superclass also takes care of converting the entities retrieved by the respective service to an output format. `ProjectRepresentation` is used for outputting single entities while `Page<ProjectRepresentation>` is used for collections of entities in a paged style. The conversion is handled by two abstract methods, not shown in the example, which need to be implemented by `ProjectController`.
 
 Finally, the example shows the controller method that the restriction is applied to. `findAll` is annotated with `@GetMapping` declaring the http method and the path and `@Secured` which declares the rights needed to access the endpoint. The restriction is applied after testing the user's rights. Note that the method has a `specification` parameter of the type `ProjectSpec` which is mandatory for the restriction to be applied, because it is forwarded to the service retrieving entities from the database as a filter condition using the JPA specification API.
 
@@ -168,9 +168,9 @@ Using the `@Or` annotation results in a restriction making users the owner of a 
 
 The annotations `@Conjunction` and `@Disjunction` are used similar to this. `@Conjunction` takes multiple `@Or` annotations and combines them with logical AND, while `@Disjunction` takes multiple `@And` annotations and combines them with logical OR.
 
-### Restict usage of PUT, PATCH and DELETE endpoints
+### Restrict usage of PUT, PATCH and DELETE endpoints
 
-Write access endpoints can be secured with access checks similar to read endpoints. Simply add a parameter with the type `Specification<E>` and use the annotations mentioned above as used to. In the method body call the `AbtractEntityService#testAccess` method. It will throw a `ResourceNotFoundException` if the entity instance is restricted for that user resulting in a `404 NOT FOUND` HTTP response.
+Write access endpoints can be secured with access checks similar to read endpoints. Simply add a parameter with the type `Specification<E>` and use the annotations mentioned above as used to. In the method body call the `AbstractEntityService#testAccess` method. It will throw a `ResourceNotFoundException` if the entity instance is restricted for that user resulting in a `404 NOT FOUND` HTTP response.
 
 ### Additionally check annotated access rights of another method
 
@@ -178,7 +178,7 @@ In addition to checking the `FILE_READ` right, the `PERSON_READ_ALL`, `PERSON_RE
 
 ```java copy
 @OwnershipSpec(path = "", spec = PersonReadOwn.class)
-public class PersonController extends AccessAwareController {
+public class PersonController extends AbstractAccessAwareController<Person, Long, PersonInput, PersonOutput, PersonSpecification> {
     // [...]
     @Override
     @GetMapping
@@ -197,16 +197,16 @@ We can make use of this fact in the FileInfoController and, for example, make a 
 @RestController
 @RequestMapping("/v1/files")
 @ExposesEntity(FileInfo.class)
-public class FileInfoController extends AccessAwareController {
+public class FileInfoController extends AbstractAccessAwareController<FileInfo, Long, FileInfoInput, FileInfoOutput, FileInfoSpecification> {
   // [...]
   @GetMapping("/{id}/file")
   @Secured("FILE_READ")
   public ResponseEntity<Resource> findFileById(
-          @ApiIgnore @PathVariable(name = "id") Long id, NativeWebRequest request) throws Exception {
+          @Parameter(hidden = true) @PathVariable(name = "id") Long id, NativeWebRequest request) throws Exception {
     FileInfo fileInfo = fileInfoService.getById(id);
-    Specification<? super AbstractModel> idSpec =
+    Specification<? super AbstractBaseModel<Long>> idSpec =
             (root, query, builder) ->
-                    builder.equal(root.get(AbstractModel_.id), fileInfo.getReferenceId());
+                    builder.equal(root.get("id"), fileInfo.getReferenceId());
     List<Specification<Object>> specificationList =
             new ArrayList<>(List.of((Specification<Object>) idSpec));
 
