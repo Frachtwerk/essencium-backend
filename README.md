@@ -41,7 +41,7 @@ This repository contains a multi-module Maven project, involving:
 1. Install IntelliJ plugins (`Settings -> Plugins`)
     - [Lombok](https://plugins.jetbrains.com/plugin/6317-lombok)
     - [google-java-format](https://plugins.jetbrains.com/plugin/8527-google-java-format)
-1. Optional: Start Postgres database using
+1. Optional: Start Postgres database and Mailpit (fake mail server) using
    the [`docker-compose.yml`](docker/database/docker-compose.yml) file
 
 > Code is formatted with [Spotless](https://github.com/diffplug/spotless) (google-java-format and license header).
@@ -157,10 +157,10 @@ The backend lib comprises both unit- and integration tests.
 
 ### Mails
 
-Integration Tests are able to send mails through [Ethereal](https://ethereal.email/). You
-can [log in](https://ethereal.email/login) and see the messages sent using the following credentials:
-> user: geo.sipes8@ethereal.email \
-> pass: Du5aaBMb7VEZUjCP9M
+The integration tests start [Mailpit](https://mailpit.axllent.org/) as a Testcontainer and check the received mails.
+
+For local development, Mailpit is part of the [`docker-compose.yml`](docker/database/docker-compose.yml) file. With the
+`development` profile, all mails are sent to it and can be read at http://localhost:8025.
 
 ## Translations
 

@@ -39,10 +39,9 @@ swagger:
   base-url: ${app.url}
 
 mail:
-  host: smtp.ethereal.email
-  port: 587
-  username: ddie.ruecker51@ethereal.email
-  password: uwxdZ4QzafyywWRNFP
+  # host and port are set by AbstractEssenciumIntegrationTest
+  username: test
+  password: test
 
   default-sender:
     name: "Local Debug"

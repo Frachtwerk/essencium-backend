@@ -19,10 +19,13 @@
 
 package de.frachtwerk.essencium.backend.test.integration.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.frachtwerk.essencium.backend.test.integration.IntegrationTestApplication;
+import de.frachtwerk.essencium.backend.test.integration.app.repository.TestBaseUserRepository;
 import de.frachtwerk.essencium.backend.test.integration.util.AbstractEssenciumIntegrationTest;
+import de.frachtwerk.essencium.backend.test.integration.util.MailpitClient;
 import de.frachtwerk.essencium.backend.test.integration.util.TestingUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,11 +45,14 @@ class ResetCredentialsIntegrationTest extends AbstractEssenciumIntegrationTest {
 
   private final MockMvc mockMvc;
   private final TestingUtils testingUtils;
+  private final TestBaseUserRepository userRepository;
 
   @Autowired
-  ResetCredentialsIntegrationTest(MockMvc mockMvc, TestingUtils testingUtils) {
+  ResetCredentialsIntegrationTest(
+      MockMvc mockMvc, TestingUtils testingUtils, TestBaseUserRepository userRepository) {
     this.mockMvc = mockMvc;
     this.testingUtils = testingUtils;
+    this.userRepository = userRepository;
   }
 
   @BeforeEach
@@ -67,6 +73,13 @@ class ResetCredentialsIntegrationTest extends AbstractEssenciumIntegrationTest {
             .contentType(MediaType.TEXT_PLAIN);
 
     mockMvc.perform(requestBuilder).andExpect(status().isNoContent());
+
+    String token = userRepository.findById(testUser.getId()).orElseThrow().getPasswordResetToken();
+    assertThat(token).isNotBlank();
+    MailpitClient.Message mail =
+        mailpit()
+            .awaitMessage("to:\"%s\" subject:\"Passwort setzen\"".formatted(testUser.getEmail()));
+    assertThat(mail.html()).contains("http://localhost:8098/set-password?token=" + token);
   }
 
   @Test
