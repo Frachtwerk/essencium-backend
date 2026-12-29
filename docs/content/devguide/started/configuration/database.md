@@ -1,61 +1,53 @@
-## Database Connectors
+# Database
 
-### Overview
+`essencium-backend` contains no JDBC driver. Add the driver of your database; the version is managed by Spring Boot.
 
-Database connectivity in the application is established by specifying the necessary database connector dependencies in the project's `pom.xml` file.
+=== "PostgreSQL"
 
-### Configuration
+    ```xml
+    <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+    ```
 
-To integrate a database, include the relevant dependency or dependencies for the desired database system in the `pom.xml` as follows:
+=== "H2"
 
-- **PostgreSQL**:
+    ```xml
+    <dependency>
+        <groupId>com.h2database</groupId>
+        <artifactId>h2</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+    ```
 
-```xml
-<dependency>
-    <groupId>org.postgresql</groupId>
-    <artifactId>postgresql</artifactId>
-    <version>${postgresql.version}</version>
-</dependency>
-```
+=== "MariaDB"
 
-- **H2 Database** (suitable for in-memory databases or testing scenarios):
+    ```xml
+    <dependency>
+        <groupId>org.mariadb.jdbc</groupId>
+        <artifactId>mariadb-java-client</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+    ```
 
-```xml
-<dependency>
-    <groupId>com.h2database</groupId>
-    <artifactId>h2</artifactId>
-    <version>${h2.version}</version>
-</dependency>
-```
+=== "SQL Server"
 
-- **MariaDB**:
+    ```xml
+    <dependency>
+        <groupId>com.microsoft.sqlserver</groupId>
+        <artifactId>mssql-jdbc</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+    ```
 
-```xml
-<dependency>
-    <groupId>org.mariadb.jdbc</groupId>
-    <artifactId>mariadb-java-client</artifactId>
-    <version>${mariadb.version}</version>
-</dependency>
-```
+The development applications include H2 and PostgreSQL.
 
-- **Microsoft SQL Server**:
+## Schema
 
-```xml
-<dependency>
-    <groupId>com.microsoft.sqlserver</groupId>
-    <artifactId>mssql-jdbc</artifactId>
-    <version>${mssql.version}</version>
-</dependency>
-```
+The library ships no migrations. `essencium-backend-development` creates the schema with `spring.jpa.hibernate.ddl-auto: update` (profile `h2`) and uses Flyway with `ddl-auto: validate` for PostgreSQL (profile `postgres`, migrations in `essencium-backend-development/src/main/resources/migrations`). `essencium-backend-development-uuid` has no migrations; its `postgres` profile keeps `ddl-auto: update` and Flyway disabled. With Spring Boot 4, Flyway needs `org.springframework.boot:spring-boot-flyway`, `org.flywaydb:flyway-core` and, for PostgreSQL, `org.flywaydb:flyway-database-postgresql`.
 
-### Notes
+Table names follow `essencium.jpa.*` (by default upper case with prefix `FW_`), see [Variables](variables.md).
 
-- Ensure the versions (`${postgresql.version}`, `${h2.version}`, `${mariadb.version}`, `${mssql.version}`) are defined in the project's properties for coherent version management.
-- The provided list of database connectors is not exhaustive; integration with other databases is possible by adding the corresponding dependencies.
-
-### Best Practices
-
-When integrating database connectors:
-
-- Only include dependencies for the databases that the application will use.
-- For projects using multiple database types, configure the application properly to connect to the intended database.
+To use a PostgreSQL schema other than `public`, add `currentSchema` to the JDBC URL, e.g. `jdbc:postgresql://localhost:5432/database?currentSchema=my_schema`.

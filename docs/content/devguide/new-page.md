@@ -1,169 +1,63 @@
-# Creating New API Endpoints
+# Creating Endpoints
 
-## Adding a New REST Endpoint
+## Custom endpoints
 
-When you need to add new functionality that doesn't fit the standard CRUD operations, you can extend your controller with custom endpoints.
-
-### Custom Endpoint Example
+Add endpoints beside the inherited CRUD endpoints as ordinary Spring MVC methods. The field `service` of `AbstractAccessAwareController` is typed as `AbstractEntityService<MODEL, ID, INPUT>`; keep a reference to your own service if you need its specific methods.
 
 ```java
 @RestController
-@RequestMapping("/v1/custom")
-public class CustomController extends AbstractRestController<CustomEntity> {
+@RequestMapping("/v1/example")
+@ExposesEntity(ExampleEntity.class)
+public class ExampleController
+    extends DefaultRestController<
+        ExampleEntity, ExampleEntityDto, ExampleRepresentation, ExampleSpecification> {
 
-  private final CustomService customService;
-
-  public CustomController(CustomService customService) {
-    super(customService);
-    this.customService = customService;
+  public ExampleController(ExampleService service) {
+    super(service);
   }
 
-  @GetMapping("/search")
-  @Operation(summary = "Search custom entities")
-  public Page<CustomRepresentation> searchEntities(
-      @RequestParam String query,
-      Pageable pageable) {
-    return customService.searchByQuery(query, pageable);
-  }
-
-  @PostMapping("/{id}/process")
-  @Operation(summary = "Process a custom entity")
-  public ResponseEntity<CustomRepresentation> processEntity(
-      @PathVariable Long id,
-      @RequestBody ProcessRequest request) {
-    CustomEntity processed = customService.process(id, request);
-    return ResponseEntity.ok(assembler.toRepresentation(processed));
-  }
-
-  @GetMapping("/statistics")
-  @Operation(summary = "Get statistics")
-  public ResponseEntity<StatisticsDto> getStatistics() {
-    return ResponseEntity.ok(customService.calculateStatistics());
+  @GetMapping("/{id}/content")
+  @Operation(summary = "Get the content of an example entity")
+  public String getContent(@PathVariable("id") @NotNull Long id) {
+    return service.getById(id).getContent();
   }
 }
 ```
 
-## Request and Response Types
+Unlike the inherited endpoints, such a method does not receive the controller's specification, so filters and ownership restrictions are not applied unless you add a `SPEC` parameter yourself. Routes below `/v1/**` require authentication. Routes outside it are public unless you add a rule with an `EndpointAccessCustomizer`, see [Security](../architecture/components/security.md#customizing-the-access-rules).
 
-### Request DTOs
+## Securing endpoints
 
-```java
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class ProcessRequest {
-
-  @NotNull
-  private String action;
-
-  @Valid
-  private Map<String, Object> parameters;
-
-  @Future
-  private LocalDateTime scheduledFor;
-}
-```
-
-### Response DTOs
+The inherited endpoints check no rights. To require a right, override the endpoint, repeat the mapping annotation and add `@Secured`:
 
 ```java
-@Data
-@Builder
-public class StatisticsDto {
-
-  private Long totalCount;
-  private Map<String, Long> countByStatus;
-  private LocalDateTime lastUpdated;
-}
-```
-
-## Path Variables and Request Parameters
-
-### Path Variables
-
-```java
-@GetMapping("/{id}")
-public ResponseEntity<CustomRepresentation> getById(@PathVariable Long id) {
-  return ResponseEntity.ok(service.findById(id));
-}
-```
-
-### Request Parameters
-
-```java
-@GetMapping
-public Page<CustomRepresentation> findAll(
-    @RequestParam(required = false) String filter,
-    @RequestParam(defaultValue = "name") String sortBy,
-    Pageable pageable) {
-  return service.findAllWithFilter(filter, sortBy, pageable);
-}
-```
-
-## Validation
-
-Use Bean Validation annotations to validate input:
-
-```java
+@Override
 @PostMapping
-public ResponseEntity<CustomRepresentation> create(
-    @Valid @RequestBody CustomDto dto) {
-  CustomEntity entity = service.create(dto);
-  return ResponseEntity
-      .status(HttpStatus.CREATED)
-      .body(assembler.toRepresentation(entity));
+@Secured("EXAMPLE_CREATE")
+@ResponseStatus(HttpStatus.CREATED)
+public ExampleRepresentation create(@NotNull @Valid @RequestBody ExampleEntityDto input) {
+  return super.create(input);
 }
 ```
 
-## Error Handling
+Role names and rights are both authorities without prefix (`GrantedAuthorityDefaults("")`), so `@Secured("ADMIN")` checks the role `ADMIN`. Method security is enabled for `@Secured`, `@PreAuthorize` and JSR-250 annotations. Rights such as `EXAMPLE_CREATE` must exist; the development application creates them in its `RightInitializer`, see [Initialization](../architecture/components/initialization.md). Rules for restricting access to entities a user owns are described in [Access](../architecture/components/access.md).
 
-```java
-@ExceptionHandler(EntityNotFoundException.class)
-public ResponseEntity<ErrorResponse> handleNotFound(EntityNotFoundException e) {
-  ErrorResponse error = ErrorResponse.builder()
-      .message(e.getMessage())
-      .timestamp(LocalDateTime.now())
-      .status(HttpStatus.NOT_FOUND.value())
-      .build();
-  return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-}
-```
+`AbstractUserController` follows this pattern for its CRUD endpoints.
 
-## Security
+## Errors
 
-Add security annotations to protect endpoints:
+Throw one of the exceptions in `de.frachtwerk.essencium.backend.model.exception`; `GlobalExceptionHandler` turns them into RFC 9457 problem details (`application/problem+json`):
 
-```java
-@PreAuthorize("hasRole('ADMIN')")
-@DeleteMapping("/{id}")
-public ResponseEntity<Void> delete(@PathVariable Long id) {
-  service.delete(id);
-  return ResponseEntity.noContent().build();
-}
-```
+| Exception                    | Status |
+| ---------------------------- | ------ |
+| `ResourceNotFoundException`  | 404    |
+| `InvalidInputException`      | 400    |
+| `ResourceUpdateException`    | 400    |
+| `DuplicateResourceException` | 409    |
+| `NotAllowedException`        | 403    |
 
-## OpenAPI Documentation
+Validation errors of `@Valid` request bodies return 400; the field errors are included as `fieldErrors` if `spring.web.error.include-binding-errors` allows it.
 
-Document your endpoints using OpenAPI annotations:
+## OpenAPI
 
-```java
-@Operation(
-    summary = "Create a new entity",
-    description = "Creates a new entity with the provided data"
-)
-@ApiResponses(value = {
-    @ApiResponse(
-        responseCode = "201",
-        description = "Entity created successfully",
-        content = @Content(schema = @Schema(implementation = CustomRepresentation.class))
-    ),
-    @ApiResponse(
-        responseCode = "400",
-        description = "Invalid input"
-    )
-})
-@PostMapping
-public ResponseEntity<CustomRepresentation> create(@RequestBody CustomDto dto) {
-  // Implementation
-}
-```
+Annotate custom endpoints with `@Operation` and, where needed, `@Parameter` and `@ApiResponse`; see [OpenAPI Annotations](../styleguide/openapi.md). Do not set security requirements on Essencium operations: they are derived from the access rules.

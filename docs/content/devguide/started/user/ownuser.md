@@ -1,84 +1,144 @@
-## Own User Entity
+# Own User Entity
 
-**All examples are based on the SequenceID model. For the other variants it is recommended to use the corresponding implementation libraries as a template.**
+The examples are taken from `essencium-backend-development` (`Long` IDs from a sequence). For `UUID` IDs see `essencium-backend-development-uuid`. All classes live in sub-packages of `de.frachtwerk.essencium.backend` there; any package works as long as it is scanned, see [Environment](../configuration/environment.md).
 
-### User
+## User
 
-The User class inherits from the AbstractBaseUser class and represents the user entity in the database.
+`AbstractBaseUser<ID>` contains the common fields (`email`, `firstName`, `lastName`, `password`, `locale`, `roles`, `enabled`, `loginDisabled`, `source`, ...). The entity adds the ID field and any additional fields, and implements `getTitle()`.
 
 ```java
+@Data
 @Entity
+@EqualsAndHashCode(callSuper = true)
+@NoArgsConstructor
+@SuperBuilder(toBuilder = true)
 public class User extends AbstractBaseUser<Long> {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "hibernate_sequence")
-    @SequenceGenerator(
-            name = "hibernate_sequence",
-            sequenceName = "hibernate_sequence",
-            allocationSize = 1)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "hibernate_sequence")
+  @SequenceGenerator(
+      name = "hibernate_sequence",
+      sequenceName = "hibernate_sequence",
+      allocationSize = 1)
+  private Long id;
+
+  private String phone;
+
+  private String mobile;
+
+  @Override
+  public String getTitle() {
+    return getFirstName() + " " + getLastName();
+  }
 }
 ```
 
-### UserRepository
+Override `getAdditionalClaims()` to add claims to the access token (see the UUID application).
 
-UserRepository interface for performing database operations on User entities.
+## UserDto
+
+```java
+@EqualsAndHashCode(callSuper = true)
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class UserDto extends BaseUserDto<Long> {
+  private String phone;
+  private String mobile;
+}
+```
+
+## UserRepository
 
 ```java
 @Repository
 public interface UserRepository extends BaseUserRepository<User, Long> {}
 ```
 
-### UserService
+## UserService
 
-UserService class that handles business logic for User entities and convert DTO to User entity.
+`convertDtoToEntity` and `getNewUser` are abstract. The other overrides are optional: `selfUpdate` (used by `PUT /v1/users/me`) and `selfUpdatePermittedFields` (used by `PATCH /v1/users/me`) allow users to change the additional fields themselves. By default they cover `firstName`, `lastName` and `locale`. The development application also overrides `getAllPreProcessing` to sort by `firstName` and `lastName` when `name` is requested; it is left out here.
 
 ```java
 @Service
-public class UserService extends AbstractUserService<User, Long, UserDto<Long>> {
+public class UserService
+    extends AbstractUserService<User, EssenciumUserDetails<Long>, Long, UserDto> {
 
-    protected UserService(
-            @NotNull UserRepository userRepository,
-            @NotNull PasswordEncoder passwordEncoder,
-            @NotNull UserMailService userMailService,
-            @NotNull RoleService roleService) {
-        super(userRepository, passwordEncoder, userMailService, roleService);
-    }
+  @Autowired
+  protected UserService(
+      @NotNull UserRepository userRepository,
+      @NotNull PasswordEncoder passwordEncoder,
+      @NotNull UserMailService userMailService,
+      @NotNull RoleService roleService,
+      @NotNull AdminRightRoleCache adminRightRoleCache,
+      @NotNull JwtTokenService jwtTokenService) {
+    super(
+        userRepository,
+        passwordEncoder,
+        userMailService,
+        roleService,
+        adminRightRoleCache,
+        jwtTokenService);
+  }
 
-    @Override
-    protected @NotNull <E extends UserDto<Long>> User convertDtoToEntity(@NotNull E entity) {
-        Role role = roleService.getById(entity.getRole());
-        return User.builder()
-                .id(entity.getId())
-                .email(entity.getEmail())
-                .enabled(entity.isEnabled())
-                .roles(roles)
-                .firstName(entity.getFirstName())
-                .lastName(entity.getLastName())
-                .locale(entity.getLocale())
-                .mobile(entity.getMobile())
-                .phone(entity.getPhone())
-                .source(entity.getSource())
-                .build();
-    }
+  @Override
+  protected @NotNull <E extends UserDto> User convertDtoToEntity(
+      @NotNull E entity, Optional<User> currentEntityOpt) {
+    Set<Role> roles =
+        entity.getRoles().stream().map(roleService::getByName).collect(Collectors.toSet());
 
-    @Override
-    public UserDto<Long> getNewUser() {
-        return new UserDto<>();
-    }
+    return User.builder()
+        .email(entity.getEmail())
+        .enabled(entity.isEnabled())
+        .roles(roles)
+        .firstName(entity.getFirstName())
+        .lastName(entity.getLastName())
+        .locale(entity.getLocale())
+        .mobile(entity.getMobile())
+        .phone(entity.getPhone())
+        .source(entity.getSource())
+        .id(entity.getId())
+        .loginDisabled(entity.isLoginDisabled())
+        .build();
+  }
+
+  @Override
+  public User selfUpdate(User user, UserDto updateInformation) {
+    user.setPhone(updateInformation.getPhone());
+    user.setMobile(updateInformation.getMobile());
+    return super.selfUpdate(user, updateInformation);
+  }
+
+  @Override
+  protected Set<String> selfUpdatePermittedFields() {
+    HashSet<String> fields = new HashSet<>(super.selfUpdatePermittedFields());
+    fields.add("phone");
+    fields.add("mobile");
+    return fields;
+  }
+
+  @Override
+  public UserDto getNewUser() {
+    return new UserDto();
+  }
 }
 ```
 
-### UserController
+## UserController
 
-UserController class that handles HTTP requests for User entities
+The type parameters are the entity, the user details type, the representation, the DTO, the specification and the ID type.
 
 ```java
 @RestController
 @RequestMapping("/v1/users")
 public class UserController
     extends AbstractUserController<
-        User, UserRepresentation, AppUserDto, BaseUserSpec<User, Long>, Long> {
+        User,
+        EssenciumUserDetails<Long>,
+        UserRepresentation,
+        UserDto,
+        BaseUserSpec<User, Long>,
+        Long> {
 
   protected UserController(UserService userService, UserAssembler assembler) {
     super(userService, assembler);
@@ -86,17 +146,18 @@ public class UserController
 }
 ```
 
-### UserRepresentation
+To support additional filter parameters, replace `BaseUserSpec<User, Long>` with an interface extending it, as `UserSpec` in the UUID application does.
 
-UserRepresentation class that defines how User data is represented when returned to the client.
+## UserRepresentation
+
+Defines the JSON returned to clients. `ModelRepresentation` is a class of the development application that only contains `id`.
 
 ```java
-public class UserRepresentation {
-  private Long id;
-  private String createdBy;
-  private String updatedBy;
-  private LocalDateTime createdAt;
-  private LocalDateTime updatedAt;
+@Data
+@EqualsAndHashCode(callSuper = false)
+@NoArgsConstructor
+@SuperBuilder
+public class UserRepresentation extends ModelRepresentation {
   private String firstName;
   private String lastName;
   private String phone;
@@ -104,12 +165,13 @@ public class UserRepresentation {
   private String email;
   private Locale locale;
   private Set<Role> roles;
+  private boolean enabled;
+  private boolean loginDisabled;
+  private String source;
 }
 ```
 
-### UserRepresentationAssembler
-
-UserAssembler class that converts User entities into UserRepresentation objects.
+## UserAssembler
 
 ```java
 @Primary
@@ -118,19 +180,18 @@ public class UserAssembler extends AbstractRepresentationAssembler<User, UserRep
   @Override
   public @NonNull UserRepresentation toModel(@NonNull User entity) {
     return UserRepresentation.builder()
-            .id(entity.getId())
-            .createdBy(entity.getCreatedBy())
-            .createdAt(entity.getCreatedAt())
-            .updatedBy(entity.getUpdatedBy())
-            .updatedAt(entity.getUpdatedAt())
-            .firstName(entity.getFirstName())
-            .lastName(entity.getLastName())
-            .phone(entity.getPhone())
-            .mobile(entity.getMobile())
-            .email(entity.getEmail())
-            .locale(entity.getLocale())
-            .roles(entity.getRoles())
-            .build();
+        .id(entity.getId())
+        .firstName(entity.getFirstName())
+        .lastName(entity.getLastName())
+        .phone(entity.getPhone())
+        .mobile(entity.getMobile())
+        .email(entity.getEmail())
+        .locale(entity.getLocale())
+        .roles(entity.getRoles())
+        .enabled(entity.isEnabled())
+        .loginDisabled(entity.isLoginDisabled())
+        .source(entity.getSource())
+        .build();
   }
 }
 ```

@@ -1,7 +1,5 @@
 # Components
 
-Here will describe the various components of the `essencium-backend` that can be utilized.
-
 <div class="grid cards" markdown>
 
 - [Security](security.md)
@@ -14,7 +12,6 @@ Here will describe the various components of the `essencium-backend` that can be
 - [Access](access.md)
 - [Initialization](initialization.md)
 - [Specification](specification.md)
-- [Testing](testing.md)
 - [Swagger-UI](swagger.md)
 - [Postman-Collection](postman.md)
 

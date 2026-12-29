@@ -1,114 +1,46 @@
 # Data Initialization
 
-To get up and running as quickly as possible, the starter backend lib comes with default data which the database is getting populated with on first application startup. This includes default translations, a default user and according roles and right. These default data are defined in the following classes:
+On every start (`ApplicationReadyEvent`), `DataInitializationService` runs the `DataInitializer`s returned by the `DataInitializationConfiguration` bean, sorted by `order()`. The default configuration `DefaultDataInitializationConfiguration` provides:
 
-- `DefaultRightInitializer`
-- `DefaultRoleInitializer`
-- `DefaultUserInitializer`
-- `DefaultTranslationInitializer`
+| Order | Initializer                     | Effect                                                                                    |
+| ----- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| 5     | `DataMigrationInitializer`      | migrates the locales `de_DE` → `de` and `en_US` → `en` of translations and users          |
+| 10    | `DefaultTranslationInitializer` | inserts missing translation keys, see [Translations](translation.md#initial-translations) |
+| 20    | `DefaultRightInitializer`       | synchronizes the rights table with the rights defined in code                             |
+| 30    | `DefaultRoleInitializer`        | creates and updates the roles from `essencium.init.roles`                                 |
+| 40    | `DefaultUserInitializer`        | creates and updates the users from `essencium.init.users`                                 |
 
-However, in some cases you might either not want default data at all or bring your own – especially if your application extends base classes like `User`. To provide your own initial data, follow these steps:
+Saves made by initializers do not invalidate session tokens: `UserTokenInvalidationAspect` skips saves with a `DataInitializer` on the call stack whose fully qualified class name contains `initialization`.
 
-1. Provide a class that extends `DataInitializationConfiguration` and is annotated with `@Configuration` and `@Primary`. This overrides the default initializers.
-1. Bring your initializers by implementing the `DataInitializer` interface or augment the default ones' behaviour by having a class, e.g. `AppRoleInitializer` that `extends DefaultRoleInitializer` and overrides certain methods
-1. Expose instances of your initializer classes through `getInitializers()`.
+## Rights
 
-### Example
+`DefaultRightInitializer` writes all `BasicApplicationRight`s and `AdditionalApplicationRights` plus the rights from `getAdditionalApplicationRights()` to the database, updates changed descriptions and deletes all other rights (after removing them from roles). Application rights are therefore defined by overriding `getAdditionalApplicationRights()`; rights created any other way are deleted on the next start. An application right with the same authority as a library right fails the start.
+
+`getCombinedRights(Stream<String> methods, String... entities)` creates rights like `EXAMPLE_CREATE`, `EXAMPLE_READ`, … The development application's `RightInitializer` shows the pattern:
 
 ```java
-// AppDataInitializationConfig.java
-
-@Configuration
 @Primary
-public class AppDataInitializationConfig implements DataInitializationConfiguration {
-    // re-use translation- and right initializers without any changes
-    // but additionally bring two custom ones
-    private final DefaultTranslationInitializer translationInitializer;
-    private final DefaultRightInitializer rightsInitializer;
-    private final AppRoleInitializer rolesInitializer;
-    private final AppUserInitializer userInitializer;
-
-    @Autowired
-    public AppDataInitializationConfig(
-            DefaultTranslationInitializer translationInitializer,
-            DefaultRightInitializer rightsInitializer,
-            AppRoleInitializer rolesInitializer,
-            AppUserInitializer userInitializer) {
-        this.translationInitializer = translationInitializer;
-        this.rightsInitializer = rightsInitializer;
-        this.rolesInitializer = rolesInitializer;
-        this.userInitializer = userInitializer;
-    }
-
-    @Override
-    public List<DataInitializer> getInitializers() {
-        return List.of(
-            translationInitializer, rightsInitializer, rolesInitializer, userInitializer
-        );
-    }
-}
-```
-
-```java
-// AppRoleInitializer.java
-
-// example: extend existing initialization behavior
-@Component
-public class AppRolesInitializer extends DefaultRoleInitializer {
-
-  private final RightService rightService;
-
-  @Autowired
-  public AppRolesInitializer(@NotNull RightService rightService, @NotNull RoleService roleService) {
-    super(rightService, roleService);
-    this.rightService = rightService;
+@Configuration
+public class RightInitializer extends DefaultRightInitializer {
+  public RightInitializer(RightService rightService, RoleRepository roleRepository) {
+    super(rightService, roleRepository);
   }
 
   @Override
-  protected Collection<Role> getAdditionalRoles() {
-    final Collection<Right> allRights = rightService.getAll();
-    final Role exampleRole = new Role("EXAMPLE", "Just an example");
-    exampleRole.setRights(allRights);
-    return Set.of(exampleRole);
+  public Set<Right> getAdditionalApplicationRights() {
+    Set<Right> rights = super.getAdditionalApplicationRights();
+    rights.add(new Right("READ", ""));
+    rights.addAll(
+        getCombinedRights(Stream.of("CREATE", "READ", "UPDATE", "DELETE"), "EXAMPLE")
+            .collect(Collectors.toSet()));
+    return rights;
   }
 }
-
 ```
 
-```java
-// AppUserInitializer.java
+## Roles
 
-// example: provide entirely custom initialization behavior
-@Component
-public class AppUserInitializer implements DataInitializer {
-
-    private final AppUserService appUserService;
-
-    @Autowired
-    public AppBaseDataInitializer(AppUserService appUserService) {
-        this.appUserService = appUserService;
-    }
-
-    @Override
-    public void run() {
-        final var exampleUser = appUserService.getNewUser();
-        appUserService.create(exampleUser);
-    }
-
-    // initializers are executed sorted ascending by their `order`
-    @Override
-    public int order() {
-        return 40;
-    }
-}
-
-```
-
-### DefaultRoleInitializer
-
-With this configuration method, administrators can specify a list of roles, each with its own name, description, associated rights, protection status, and whether it should be considered the default role for new users. In addition, user accounts can be set up with predefined personal information, login credentials, and assigned roles.
-
-If there are no custom roles or users defined in the configuration, the system defaults to creating an ADMIN role with all BasicApplicationRights. By default, no users are created unless specified in the YAML configuration.
+`DefaultRoleInitializer` creates or updates the roles from `essencium.init.roles` and from `getAdditionalRoles()` and marks them as system roles (roles from `getAdditionalRoles()` only when they are updated, i.e. from the second start on). Existing roles with the same name are overwritten (description, flags, rights). System roles that are no longer defined lose the system and protected flags, so they can be deleted via the API.
 
 ```yaml
 essencium:
@@ -124,6 +56,49 @@ essencium:
           - READ
         protected: true
         default-role: true
+```
+
+- An `ADMIN` role (protected) is always added if it is not configured. If no role holds all `BasicApplicationRight`s, they are added to the `ADMIN` role.
+- Exactly one role must have `default-role: true`, otherwise the start fails with `IllegalStateException` ("No role is marked as default role" or "More than one role is marked as default role"). The library default `ADMIN` role is not a default role, so every application has to configure one.
+- Unknown right names in `rights` are ignored.
+
+Override `getAdditionalRoles()` to define roles in code. The constructor is `DefaultRoleInitializer(EssenciumInitProperties, RoleRepository, RoleService, RightService, AdminRightRoleCache)`; `rightService` and `roleService` are accessible as protected fields:
+
+```java
+@Primary
+@Configuration
+public class RoleInitializer extends DefaultRoleInitializer {
+  public RoleInitializer(
+      EssenciumInitProperties essenciumInitProperties,
+      RoleRepository roleRepository,
+      RoleService roleService,
+      RightService rightService,
+      AdminRightRoleCache adminRightRoleCache) {
+    super(essenciumInitProperties, roleRepository, roleService, rightService, adminRightRoleCache);
+  }
+
+  @Override
+  protected Collection<Role> getAdditionalRoles() {
+    return List.of(
+        Role.builder()
+            .name("USER_2")
+            .description("User 2")
+            .rights(
+                rightService.getAll().stream()
+                    .filter(r -> r.getAuthority().startsWith("EXAMPLE_2"))
+                    .collect(Collectors.toSet()))
+            .build());
+  }
+}
+```
+
+## Users
+
+`DefaultUserInitializer` creates the users from `essencium.init.users`. The library creates no users by default; the development applications configure `devnull@frachtwerk.de` / `adminAdminAdmin` and `devnull_user@frachtwerk.de` / `userUserUser`.
+
+```yaml
+essencium:
+  init:
     users:
       - first-name: Admin
         last-name: User
@@ -132,10 +107,42 @@ essencium:
         roles:
           - ADMIN
           - USER
-      - first-name: User
-        last-name: User
-        username: user@frachtwerk.de
-        password: userUserUser
-        roles:
-          - USER
 ```
+
+- Required keys: `username` (the email), `first-name`, `last-name`, `roles`. Keys can be written in kebab case or camel case.
+- Other keys are set via the public setters of the application's user DTO (`getNewUser()`), e.g. `mobile` in `essencium-backend-development`.
+- If a user with this email exists, the configured roles are added to the existing ones and the other keys are patched; `password` is not changed.
+- Without `password`, a local user gets a random password and a reset token, and the new-user mail is sent.
+
+## Replacing the initializers
+
+To replace the list of initializers, provide a `@Primary` bean implementing `DataInitializationConfiguration`:
+
+```java
+@Configuration
+@Primary
+public class AppDataInitializationConfig implements DataInitializationConfiguration {
+  private final DefaultTranslationInitializer translationInitializer;
+  private final DefaultRightInitializer rightInitializer;
+  private final DefaultRoleInitializer roleInitializer;
+  private final AppUserInitializer userInitializer;
+
+  public AppDataInitializationConfig(
+      DefaultTranslationInitializer translationInitializer,
+      DefaultRightInitializer rightInitializer,
+      DefaultRoleInitializer roleInitializer,
+      AppUserInitializer userInitializer) {
+    this.translationInitializer = translationInitializer;
+    this.rightInitializer = rightInitializer;
+    this.roleInitializer = roleInitializer;
+    this.userInitializer = userInitializer;
+  }
+
+  @Override
+  public List<DataInitializer> getInitializers() {
+    return List.of(translationInitializer, rightInitializer, roleInitializer, userInitializer);
+  }
+}
+```
+
+`AppUserInitializer` is an own implementation of `DataInitializer`. The list is sorted by `order()`, which defaults to `0`, so a user initializer has to return a value above 30 to run after the roles. If only rights or roles need to change, extending `DefaultRightInitializer` or `DefaultRoleInitializer` as `@Primary` bean (as above) is sufficient; the default configuration then injects the subclass.

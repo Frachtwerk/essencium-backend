@@ -1,112 +1,86 @@
 # Authentication
 
-Essencium supports three authentication methods:
+Essencium supports three ways to log in:
 
-1. **Local** user database (username / password login) — always active
-2. External **LDAP** directory (username / password login) — optional
-3. External **OAuth 2** provider (OpenID Connect flow) — optional
+1. Local user database (username and password), always active
+2. LDAP directory (username and password), enabled with `app.auth.ldap.enabled`
+3. OAuth 2 / OpenID Connect provider, enabled with `app.auth.oauth.enabled`
 
-For an explanation of how each method works internally, see [Security](../architecture/components/security.md).
+All three end in the same Essencium-issued JWT. How the tokens and the filter chain work is described in [Security](../architecture/components/security.md).
 
-## Configure LDAP
+## Configuration
 
-To enable LDAP login, activate the `ldap` Spring profile and configure the following variables in `application-ldap.yaml`:
+- LDAP: [LDAP](started/features/ldap.md)
+- OAuth 2 / OpenID Connect: [OAuth 2](started/features/oauth2.md)
+- Token lifetimes and keys: [Security](../architecture/components/security.md#jwt-tokens)
 
-| Environment Variable              | Example                                                              | Description                                                                                    |
-| --------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| APP_AUTH_LDAP_ENABLED             | `true`                                                               | Enables LDAP login                                                                             |
-| APP_AUTH_LDAP_ALLOW_SIGNUP        | `true`                                                               | Automatically creates a user account on the first successful login                             |
-| APP_AUTH_LDAP_URL                 | `ldap://ldap.admin.frachtwerk.de:389/dc=user,dc=frachtwerk,dc=de`    | LDAP URL including base path                                                                   |
-| APP_AUTH_LDAP_USER_SEARCH_BASE    | `ou=users`                                                           | Sub-path in which all users must be located                                                    |
-| APP_AUTH_LDAP_USER_SEARCH_FILTER  | `(mail={0})`                                                         | Filter used to look up users                                                                   |
-| APP_AUTH_LDAP_MANAGER_DN          | `uid=service.fwfin,ou=services,ou=users,dc=user,dc=frachtwerk,dc=de` | BindDN account used to connect to the LDAP server                                              |
-| APP_AUTH_LDAP_MANAGER_PASSWORD    | `secret`                                                             | Password for the BindDN account                                                                |
-| APP_AUTH_LDAP_USER_FIRSTNAME_ATTR | `givenName`                                                          | LDAP attribute containing the user's first name                                                |
-| APP_AUTH_LDAP_USER_LASTNAME_ATTR  | `sn`                                                                 | LDAP attribute containing the user's last name                                                 |
-| APP_AUTH_LDAP_USER_UPDATE_ROLE    | `true`                                                               | Assigns application roles automatically on each login based on the first matching role mapping |
-| APP_AUTH_LDAP_USER_ROLE_ATTR      | `memberOf`                                                           | LDAP attribute containing group membership                                                     |
-| APP_AUTH_LDAP_ROLES_0_SRC         | `cn=freelancer,ou=groups,dc=user,dc=frachtwerk,dc=de`                | LDAP group for role mapping 0                                                                  |
-| APP_AUTH_LDAP_ROLES_0_DST         | `FREELANCER`                                                         | Application role for role mapping 0                                                            |
-| APP_AUTH_LDAP_ROLES_1_SRC         | `cn=admin-fwfin,ou=groups,dc=user,dc=frachtwerk,dc=de`               | LDAP group for role mapping 1                                                                  |
-| APP_AUTH_LDAP_ROLES_1_DST         | `ADMIN`                                                              | Application role for role mapping 1                                                            |
+## Logging in
 
-## Configure OAuth 2
+### Username and password (local or LDAP)
 
-1. Activate the OAuth 2 login by setting `app.auth.oauth.enabled` to `true`.
+```http
+POST /auth/token
+Content-Type: application/json
 
-2. (Optional) Set `app.auth.oauth.allow-signup` to `true` to automatically create a new user account on the first successful login via an external provider.
-
-3. Configure your OAuth provider using the `spring.security.oauth2.client.*` properties.
-
-Here is an example configuration for `application-oauth.yaml` after activating the OAuth-Profile in `application.yaml`:
-
-```yaml
-spring:
-  security:
-    oauth2:
-      client:
-        registration:
-          fwoidc:
-            client-id: frachtwerk-essencium-demo
-            client-name: Frachtwerk Essencium App
-            client-secret: sshhh
-            scope: openid
-            redirect-uri: http://localhost:8098/login/oauth2/code/fwoidc
-            provider: fwoidc
-            client-authentication-method: basic
-            authorization-grant-type: authorization_code
-
-        provider:
-          fwoidc:
-            authorization-uri: https://login.example.org/auth/realms/essencium/protocol/openid-connect/auth
-            token-uri: https://login.example.org/auth/realms/essencium/protocol/openid-connect/token
-            user-info-uri: https://login.example.org/auth/realms/essencium/protocol/openid-connect/userinfo
-            jwk-set-uri: https://login.example.org/auth/realms/essencium/protocol/openid-connect/certs
-            user-name-attribute: email
-            user-info-authentication-method: header
+{ "username": "devnull@frachtwerk.de", "password": "adminAdminAdmin" }
 ```
 
-## Logging In
-
-### Username & password (local or LDAP)
-
-Send a `POST` request to `/auth/token` with a JSON body:
+The response body contains the access token:
 
 ```json
-{ "username": "your_user@example.com", "password": "your_password" }
+{ "token": "<ACCESS_TOKEN>" }
 ```
 
-On success, the response contains a JWT token:
-
-```json
-{ "token": "<TOKEN_HERE>" }
-```
+The response also sets the refresh token as cookie `refreshToken` (`HttpOnly`, `Secure`, domain `app.domain`, max age `app.auth.jwt.refresh-token-expiration`). The cookie path is `/auth/renew` below the context path and servlet path, e.g. `/myapp/auth/renew`. Wrong credentials return `401`.
 
 ### OAuth 2
 
-Given a configured provider named `fwoidc`:
+`GET /auth/oauth-registrations` lists the configured providers with `name`, `url`, `imageUrl`, `allowSignup` and `updateRole`, so a frontend can render login buttons.
 
-1. Open `http://localhost:8098/oauth2/authorization/fwoidc` in your browser — this redirects to the external authorization server.
-2. After successful login, you are redirected back to `/?token=<TOKEN_HERE>`. Copy the token from the URL query parameter.
+1. Open `/oauth2/authorization/<registration-id>` in the browser, optionally with `?redirect_uri=<url>`. The provider's login page opens.
+2. After a successful login, Essencium redirects to `redirect_uri` if it is listed in `allowed-redirect-urls` (exact match), otherwise to `default-redirect-url`, and appends `?token=<ACCESS_TOKEN>`. If no local user exists and sign-up is disabled, `?login_failure` is appended instead. Disabled users get `401`.
+3. If the OAuth flow itself fails, the browser is redirected to `failure-redirect-url`.
 
-## Making Authenticated Requests
+No refresh token cookie is set for OAuth logins.
 
-Include the JWT token in every API request (by default, all routes under `/v1/**` require authentication; see [access rules](../architecture/components/security.md#customizing-the-access-rules)) using either:
+## Making authenticated requests
 
-- The `Authorization` header: `Authorization: Bearer <TOKEN_HERE>`
-- A query parameter: `?t=<TOKEN_HERE>`
+Send the access token with every request to a protected route (by default `/v1/**` apart from a few public routes, see [access rules](../architecture/components/security.md#customizing-the-access-rules)):
 
-To get a new access token using your refresh token, call `POST /auth/renew`. This endpoint requires both:
-
-- The `refreshToken` cookie (set automatically after login; its path is `/auth/renew` below the context path and servlet path, e.g. `/myapp/auth/renew`)
-- The `Authorization: Bearer <ACCESS_TOKEN>` header (the current, possibly expired access token)
-
-## Invalidating a User's Sessions
-
-To immediately invalidate all active tokens for a user (for example, after a suspected account compromise), call:
-
+```http
+Authorization: Bearer <ACCESS_TOKEN>
 ```
+
+If the `Authorization` header is missing, the filter reads the query parameter `t` instead. Its value must also include the `Bearer ` prefix (URL-encoded: `?t=Bearer%20<ACCESS_TOKEN>`).
+
+## Renewing the access token
+
+```http
+POST /auth/renew
+Authorization: Bearer <ACCESS_TOKEN>
+User-Agent: <client user agent>
+Cookie: refreshToken=<REFRESH_TOKEN>
+```
+
+The `Authorization` header must contain an access token that was issued for this refresh token. The token is verified, including its expiry, so renew before the access token expires (`app.auth.jwt.access-token-expiration`). The response has the same shape as the login response.
+
+## Logging out
+
+```http
+POST /auth/logout?redirectUrl=<url>
+Authorization: Bearer <ACCESS_TOKEN>
+```
+
+Logout deletes the refresh token and all access tokens issued for it. If `redirectUrl` is omitted, `app.default-logout-redirect-url` is used. The redirect only happens if the URL matches an entry of `app.allowed-logout-redirect-urls` (`*` is a wildcard) and is an absolute `http`/`https` URL or a relative path, without user info or fragment; otherwise the response is `204`. For users who logged in via OAuth, Essencium redirects to the provider's `logout-uri` if one is configured.
+
+## API tokens
+
+Long-lived tokens for non-interactive clients are created with `POST /v1/api-tokens` and sent like access tokens. Rights, endpoints, restrictions and properties: [API Tokens](started/features/api-tokens.md), [API Token IP Whitelist](started/features/api-token-ip-whitelist.md).
+
+## Invalidating a user's sessions
+
+```http
 POST /v1/users/{id}/terminate
 ```
 
-This endpoint requires the `USER_UPDATE` right. It deletes all stored session tokens for that user, immediately invalidating all active access and refresh tokens. For details on how this mechanism works, see [Security](../architecture/components/security.md).
+Requires the right `USER_UPDATE`. All session tokens of the user are deleted, which invalidates their access and refresh tokens immediately. API tokens are not affected.

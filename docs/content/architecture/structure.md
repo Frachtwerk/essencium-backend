@@ -1,33 +1,30 @@
-## Spring Boot Layers
+# Package Structure
 
-The `essencium-backend` in a Spring Boot project encapsulates a multi-layered architecture that organizes the application into several logical components. These layers promote separation of concerns and modular design, leading to more maintainable and scalable applications.
+All library classes are located below `de.frachtwerk.essencium.backend`. Applications use the same base package, so that component scanning picks up both (see [Architecture](index.md#modules)).
 
-### `configuration`
+| Package         | Content                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `configuration` | Spring configuration: `WebSecurityConfig`, the access rules (`EssenciumEndpointAccess`, `EndpointAccessCustomizer`), method security, CORS, JPA naming, auditing, caching, scheduling, OpenAPI. `configuration.properties` holds the `@ConfigurationProperties` classes, `configuration.initialization` the [data initializers](components/initialization.md). |
+| `controller`    | REST controllers for authentication (`/auth`), users, roles, rights, translations, API tokens, contact form, password reset and the Sentry proxy, plus the abstract base controllers. `controller.access` contains the ownership and property filter annotations ([Access](components/access.md)), `controller.advice` the exception handlers.                 |
+| `model`         | Entities and base classes (`AbstractBaseModel`, the ID models, `AbstractBaseUser`, `Role`, `Right`, `Translation`, `SessionToken`, `ApiToken`), DTOs (`model.dto`), representations and assemblers (`model.representation`), exceptions and validators.                                                                                                        |
+| `repository`    | Spring Data JPA repositories (`BaseRepository`, `BaseUserRepository`, …) and the filter specifications in `repository.specification` ([Specification](components/specification.md)).                                                                                                                                                                           |
+| `security`      | JWT filter and provider, rights enums (`BasicApplicationRight`, `AdditionalApplicationRights`), brute force protection, LDAP context mapper, OAuth2 handlers (`security.oauth2`), permission evaluators (`security.permission`), authentication events.                                                                                                        |
+| `service`       | Business logic: the abstract CRUD services (`AbstractCrudService`, `AbstractEntityService`, `AbstractUserService`), role, right, JWT, API token, token invalidation and mail services, translation import and export (`service.translation`).                                                                                                                  |
+| `util`          | Static helpers (`EssenciumUserUtil`, `StringUtils`, `ConfigurationUtils`, `StreamUtils`), the scheduled cleanup of session tokens and expired API tokens (`EssenciumScheduler`) and the actuator info contributor.                                                                                                                                                                        |
 
-The configuration layer is not really a full application layer. It contains some default configurations (web security, scheduling, password strength, LDAP and OAuth2 configurations, ...) as well as some default initializers that ensure that users, roles, rights and translations are loaded correctly at application startup. Most of these configurations and initializers can be extended on the application side to meet individual project requirements.
+## Built-in endpoints
 
-### `controller`
+| Path                                                                    | Controller                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `/auth/token`, `/auth/renew`, `/auth/logout`, `/auth/oauth-registrations` | `AuthenticationController`                                   |
+| `/v1/users/**`                                                          | `AbstractUserController` (subclass in the application)         |
+| `/v1/roles/**`, `/v1/rights/**`                                         | `RoleController`, `RightController`                            |
+| `/v1/api-tokens/**`                                                     | `ApiTokenController`                                           |
+| `/v1/translations/**`                                                   | `TranslationController`                                        |
+| `/v1/reset-credentials`, `/v1/set-password`                             | `ResetCredentialsController`                                   |
+| `/v1/contact`                                                           | `ContactController`                                            |
+| `/sentry/**`                                                            | `SentryProxyController`                                        |
 
-The controller layer is responsible for processing incoming HTTP requests and returning responses. It is the entry point for client requests and delegates the requests to lower layers (service layer) for processing. User requests are also checked in the controller layer on the basis of a role and rights concept. Essencium offers ready-made implementations for processing user, role, rights and translation entities. Various abstract controller implementations are also available, which make it easier to set up additional controllers. Complex authorization concepts can be implemented quickly and clearly using Essencium's own annotations.
+To replace `AuthenticationController`, `ContactController`, `ResetCredentialsController`, `RightController`, `SentryProxyController` or `TranslationController` with your own, disable it by setting `essencium.overrides.auth-controller`, `.contact-controller`, `.reset-credentials-controller`, `.right-controller`, `.sentry-proxy-controller` or `.translation-controller` to `true`.
 
-### `model`
-
-The model level represents the domain objects or entities in the application. These are the classes that are mapped to the database and define the structure of the data that the application will process. By using DTOs (Data Transfer Objects) for inbound and outbound data transfer, Essencium makes it possible to use your own representations and thus, for example, validate incoming data or enrich outgoing data with additional information.
-
-### `repository`
-
-The repository layer is responsible for providing a mechanism to perform database operations (usually CRUD operations, CRUD = create, read, update, delete). Essencium backend uses Spring Data JPA to provide an interface to the database. All major relational database systems are supported.
-
-### `security`
-
-The security package contains a variety of configurations relating to authentication and authorization. The handling of JWT refresh and access tokens as well as the connection of external authentication providers such as LDAP or OAuth providers are defined here.
-
-### `service`
-
-The service layer contains the business logic of the application. It processes requests from the controller, interacts with the repository layer to persist data and handles the linking and enrichment of data.
-
-### `util`
-
-The util (or utility) layer typically contains various utility classes and helper functions that are used throughout the application. In Essencium, auxiliary functions for validating content, stream processing and processing configuration files can be found in the util package.
-
-This layered structure of the `essencium-backend` follows the typical architecture of a Spring Boot application, promoting good design principles like separation of concerns and modular design, making the application easier to develop, maintain, and scale.
+When springdoc is enabled (`springdoc.api-docs.enabled`, `springdoc.swagger-ui.enabled`; the development application enables both in the `development` profile), the OpenAPI document is at `/v3/api-docs` and Swagger UI at `/swagger-ui/index.html`. See [Swagger UI](../devguide/started/features/swagger.md).

@@ -1,8 +1,4 @@
-## ExampleService
-
-This Java class is a Service called `ExampleService` that extends `DefaultAssemblingEntityService`. A Service in Spring is a class that holds business logic and calls methods in the repositories to interact with the database. It sits between the controllers and the repositories. Let's breakdown the important sections of the code.
-
-- `@Service`: This is a Spring stereotype annotation that is used at the class level. It indicates that the class holds the business logic in Service methods.
+# Service
 
 ```java
 @Service
@@ -15,14 +11,17 @@ public class ExampleService
 
   @Override
   protected @NotNull <E extends ExampleEntityDto> ExampleEntity convertDtoToEntity(
-      @NotNull E entity) {
+      @NotNull E entity, Optional<ExampleEntity> currentEntityOpt) {
     return ExampleEntity.builder().id(entity.getId()).content(entity.getContent()).build();
   }
 }
 ```
 
-The `ExampleService` class extends the `DefaultAssemblingEntityService` class, which likely contains common service layer operations for ExampleEntity objects.
+`DefaultAssemblingEntityService` (see [base classes](base-classes.md)) extends `AbstractEntityService<M, Long, IN>`. The only abstract method is `convertDtoToEntity(dto, currentEntityOpt)`:
 
-The `ExampleService` constructor takes an instance of `ExampleRepository` and `ExampleAssembler` and passes them to the superclass' constructor. This represents dependency injection, where the repository and assembler instances are supplied to the service, typically by the Spring framework itself.
+- On create, `currentEntityOpt` is empty.
+- On update (`PUT`), it contains the stored entity. The returned entity must carry the ID from the path, otherwise the update fails with `ResourceUpdateException`. `createdBy` and `createdAt` are copied from the stored entity.
 
-The `convertDtoToEntity` method is overridden from `DefaultAssemblingEntityService`. It converts an `ExampleEntityDto` object to an `ExampleEntity` object, which can then be saved to the database or processed further.
+`PATCH` does not use the DTO: the fields of the JSON body are written to a clone of the stored entity by reflection, with string values converted to the field type. `id` and the audit fields are ignored; override `getPatchProtectedFieldNames()` to protect further fields.
+
+For custom logic, override the hooks of `AbstractEntityService`, e.g. `createPreProcessing`, `updatePostProcessing`, `deletePreProcessing`, `getAllPreProcessing` or `postProcessing` (applied to every returned entity). The public CRUD methods (`getAll`, `getById`, `create`, `update`, `patch`, `deleteById`, ...) are `final`.

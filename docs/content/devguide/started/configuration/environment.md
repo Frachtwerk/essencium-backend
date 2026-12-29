@@ -1,15 +1,22 @@
-## SpringBootApp
+# Main Class
 
-The `SpringBootApp` class is the main entry point for a Spring Boot application. It is annotated with `@SpringBootApplication`, which indicates that it is a configuration, component scan, and an auto-configuration class.
-
-### Overview
+The library's beans, entities, repositories and `@ConfigurationProperties` classes live in `de.frachtwerk.essencium.backend`. Spring only finds them if the main class scans this package. The development application uses (its `info` attribute of `@OpenAPIDefinition` omitted):
 
 ```java
 @SpringBootApplication(scanBasePackages = {"de.frachtwerk.essencium.backend"})
 @EntityScan(basePackages = {"de.frachtwerk.essencium.backend"})
 @ConfigurationPropertiesScan(basePackages = {"de.frachtwerk.essencium.backend"})
 @EnableJpaRepositories(basePackages = {"de.frachtwerk.essencium.backend"})
-@OpenAPIDefinition(servers = {@Server(url = "${app.url:localhost:8098}")})
+@EnableAspectJAutoProxy
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT",
+    in = SecuritySchemeIn.HEADER)
+@OpenAPIDefinition(
+    servers = {@Server(url = "${app.url:localhost:8098}")},
+    security = {@SecurityRequirement(name = "bearerAuth")})
 public class SpringBootApp {
 
   public static void main(String[] args) {
@@ -18,30 +25,16 @@ public class SpringBootApp {
 }
 ```
 
-- `SpringBootApp` contains the `main` method, which is the entry point for the JVM to start the application.
+`EntityScan` is `org.springframework.boot.persistence.autoconfigure.EntityScan` (Spring Boot 4).
 
-- It is annotated with `@SpringBootApplication`, which is a convenient annotation that adds all of the following: `@Configuration` (tags the class as a source of bean definitions), `@EnableAutoConfiguration` (enables Spring Boot's auto-configuration feature), and `@ComponentScan` (allows Spring to know where to look for components, configurations, and services).
+If the application's own classes are in a different package, list both packages in all four annotations, e.g. `scanBasePackages = {"de.frachtwerk.essencium.backend", "com.example.myapp"}`.
 
-- The `scanBasePackages` attribute for `@SpringBootApplication`, `@EntityScan`, `@ConfigurationPropertiesScan`, and `@EnableJpaRepositories` is set to `de.frachtwerk.starter.backend`, which means the application will scan this package and its subpackages for Spring components, JPA entities, configuration properties classes, and Spring Data JPA repositories, respectively.
+The `bearerAuth` security scheme and the global security requirement are what Essencium's OpenAPI customizer works with: it removes the requirement from public operations, see [OpenAPI Security Requirements](../../../architecture/components/security.md#openapi-security-requirements).
 
-- The class is annotated with `@OpenAPIDefinition` which is used to provide metadata about the API, such as the servers on which the API is available. It uses the `@Server` annotation to provide the URL of the server, which is taken from the `app.url` property, or defaults to `localhost:8098`.
+## Maven JVM Options
 
-### Usage
+The Essencium repository contains a `.mvn/jvm.config` with the following content. It is needed when google-java-format runs inside the Maven JVM (Essencium uses it through the Spotless plugin), because the formatter accesses internal `jdk.compiler` APIs. Applications that don't run google-java-format in Maven don't need it.
 
-The `SpringBootApp` class is typically placed at the root package, above other classes and packages. When you run your Spring Boot application, this class gets loaded first. The `SpringApplication.run(SpringBootApp.class, args)` method call within the `main` method then launches the application.
-
-For example, when you execute `mvn spring-boot:run` or run the application from an IDE, the `main` method of `SpringBootApp` gets executed. This triggers Spring Boot's auto-configuration feature to start setting up the application based on the classes, libraries, and properties it finds.
-
-This class showcases how a typical Spring Boot application is started and how the different annotations enable auto-configuration, component scanning, and OpenAPI documentation.
-
-## Java Setting
-
-The file `.mvn/jvm.config` with the following content must be created in the project root directory. This is necessary because due to an upgrade of the formatter maven has to be configured in advance.
-
-```config
+```text
 --add-exports jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-exports jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
 ```
-
-The Strong Encapsulation in the JDK is a security feature that prevents some tools and libraries from using reflection to access parts of the JDK that are meant for internal use only. This use of reflection negatively impacts the security and maintainability of the JDK. To aid migration, JDK 9 through JDK 16 allowed this reflection to continue, but emitted warnings about illegal reflective access. However, JDK 17 and later is strongly encapsulated, so this reflection is no longer permitted by default. Code that accesses non-public fields and methods of java.\* APIs will throw an `InaccessibleObjectException`.
-
-**[Docs from Oracle](https://docs.oracle.com/en/java/javase/20/migrate/migrating-jdk-8-later-jdk-releases.html#GUID-7BB28E4D-99B3-4078-BDC4-FC24180CE82B)**

@@ -1,10 +1,13 @@
-## Postman
+# Postman Collection
 
-Postman is a tool for developing and testing APIs. With Postman Collections, you can organize your API requests and elements.
-A Postman Collection is a group of API requests that are already saved in Postman and can be arranged into folders. Grouping similar requests into folders and collections helps you better organize and document your requests .
+The `postman` directory of the repository contains:
 
-You can also generate collections from API schemas to view and edit each request. With Postman Collections, you can also add API elements like mocks, monitors, and tests to your APIs . You can share your collections via documentation, the Run in Postman button, or by link . Postman Collections are executable API descriptions .
+| File                                             | Content                                                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `Essencium Backend.postman_collection.json`      | example requests for the endpoints, grouped into Auth, Users, Rights, Roles, Translations, Misc, Example and SentryFeedback |
+| `Essencium Environment.postman_environment.json` | variables `BASE_URL` (`http://localhost:8098`), `TOKEN_ENDPOINT` (`/auth/token`), `ADMIN_USER`, `ADMIN_PASSWORD`            |
+| `api-test.postman_collection.json`               | API tests (public, login, authenticated requests) run with newman                                                           |
 
-### Collection
+A pre-request script of the collection checks the global `TOKEN` against `GET /v1/users/me` before each request and, on `401`, logs in with the admin credentials of the environment and stores the new token in `TOKEN`. Import both the collection and the environment into Postman and select the environment; see `postman/README.md`.
 
-![Postman Api Collection](../../assets/images/postman.png)
+`docker/newman/docker-compose.yml` starts the development application image and runs `api-test.postman_collection.json` with `postman/newman` against it once the health check passes. Build and start it with `docker/newman/build_docker_image.sh`, see `docker/newman/README.md`. The script exits unless the repository directory is named `backend`.
