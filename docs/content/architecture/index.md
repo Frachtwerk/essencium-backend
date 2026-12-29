@@ -1,3 +1,5 @@
+# Architecture
+
 <div class="grid cards" markdown>
 
 - [Structure](structure.md)
@@ -6,34 +8,33 @@
 
 </div>
 
-## `essencium-backend`
+## Modules
 
-This library is the main logic of the Essencium Backend project. It is designed to provide a set of common functionalities and base classes that most Spring Boot applications require. This includes core services, utilities, configurations, and general project structure. By using this library, developers can focus more on the application-specific code rather than setting up boilerplate code that most Spring Boot applications need.
+| Module                               | Content                                                                                                                                                                                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `essencium-backend`                  | The library: authentication (local, LDAP, OAuth2), JWT session and API tokens, user/role/right management, translations, access rules, base classes for entities, services and controllers. Applications add it as a Maven dependency. |
+| `essencium-backend-development`      | Runnable example application with `Long` IDs. Contains a `User` entity, an example entity with controller, service and assembler, and the integration tests against the started application.                                           |
+| `essencium-backend-development-uuid` | Runnable example application with `UUID` IDs; user management only, without the example entity.                                                                                                                                        |
 
-![Backend Lib](../assets/images/gitbackendlib.png)
+Applications load the library beans by component scanning `de.frachtwerk.essencium.backend`, see `SpringBootApp` in the development application:
 
-## `essencium-backend-development`
+```java
+@SpringBootApplication(scanBasePackages = {"de.frachtwerk.essencium.backend"})
+@EntityScan(basePackages = {"de.frachtwerk.essencium.backend"})
+@ConfigurationPropertiesScan(basePackages = {"de.frachtwerk.essencium.backend"})
+@EnableJpaRepositories(basePackages = {"de.frachtwerk.essencium.backend"})
+@EnableAspectJAutoProxy
+public class SpringBootApp { ... }
+```
 
-The `essencium-backend-development` module, as part of the Spring Starter project, is a component that facilitates and speeds up the development process. Built upon the `essencium-backend`, it contains example implementations, development-specific configurations, and useful tools to assist developers in quickly setting up and running a Spring Boot application.
+## ID models
 
-![Backend Development](../assets/images/gitbackenddev.png)
+The package `de.frachtwerk.essencium.backend.model` contains three base classes for entity IDs. All extend `AbstractBaseModel<ID>` (audit fields, see [Model](components/model.md)).
 
-## ID-Models
+| Class             | ID type | Generation                                                                          |
+| ----------------- | ------- | ----------------------------------------------------------------------------------- |
+| `IdentityIdModel` | `Long`  | `GenerationType.IDENTITY` (identity column)                                         |
+| `SequenceIdModel` | `Long`  | `GenerationType.SEQUENCE` with the sequence `hibernate_sequence`, allocation size 1 |
+| `UUIDModel`       | `UUID`  | `GenerationType.UUID`                                                               |
 
-`essencium-backend` provides three base classes for the ID of your entities, in the package `de.frachtwerk.essencium.backend.model`. All of them extend `AbstractBaseModel`. The type of ID you choose can significantly impact the efficiency and scalability of your data model:
-
-### Identity Model
-
-`IdentityIdModel` uses an identity column (`GenerationType.IDENTITY`), so the database creates the ID, often through an auto-incrementing field.
-
-### Sequence Model
-
-`SequenceIdModel` uses the database sequence `hibernate_sequence` (`GenerationType.SEQUENCE`). This model is useful when you want more control over the creation of IDs.
-
-### UUID Model
-
-`UUIDModel` uses Universally Unique Identifiers (`GenerationType.UUID`). UUIDs can be generated independently across different systems and still stay unique.
-
----
-
-The user entity extends `AbstractBaseUser<ID>` and declares its ID field itself. `essencium-backend-development` uses `Long` IDs with a sequence, `essencium-backend-development-uuid` uses `UUID` IDs.
+The user entity extends `AbstractBaseUser<ID>` and declares its ID field itself. `essencium-backend-development` uses a `Long` ID with the sequence `hibernate_sequence`, `essencium-backend-development-uuid` a `UUID` ID.

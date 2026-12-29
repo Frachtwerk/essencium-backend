@@ -1,66 +1,37 @@
-### Build Docker Image
+# Development Application in Docker
 
-#### Running the Shell Script
+## Prebuilt Image
 
-1. Open a terminal
-2. Navigate to the directory containing the build-image.sh script
-3. Run the following command:
+Each release publishes the development application as `frachtwerk/essencium-backend-demo` (Docker Hub) and `ghcr.io/frachtwerk/essencium-backend-development`, tagged `latest` and with the version; `unstable` is built from `main`. `docker/docker-compose.yaml` starts it with PostgreSQL, pgAdmin and Mailpit:
 
 ```bash
-sh build-image.sh
-```
-
-#### Script
-
-```bash
-if [ ${PWD##*/} = 'docker' ]; then
-    cd ..
-fi
-
-mvn -f essencium-backend/pom.xml clean install -Dmaven.test.skip=true
-mvn -f essencium-backend-development/pom.xml clean package -DskipTests
-cd essencium-backend-development/target && java -Djarmode=tools -jar *.jar extract --layers --destination ./extracted && cd ..
-
-docker build . -t essencium-backend-development
-
-echo "Now you can run: docker compose up -d"
-```
-
-### Docker Compose
-
-The Docker image for the Essencium Backend Development application should now be built, and you should be ready to start your Docker container using:
-
-```bash
+cd docker
 docker compose up -d
 ```
 
-The app service uses the essencium-backend-development image. It sets several environment variables for configuration and maps the service to port `8098`
+| Service              | Address                 | Notes                                                   |
+| -------------------- | ----------------------- | ------------------------------------------------------- |
+| `app`                | <http://localhost:8098> | Profiles `development, postgres`                        |
+| `db` (PostgreSQL 19) | `localhost:5432`        | Database, user and password `essencium`                 |
+| `pgadmin`            | <http://localhost:5050> | `devnull@frachtwerk.de` / `essencium`                   |
+| `mailpit`            | <http://localhost:8025> | Receives the application's mails (`MAIL_HOST: mailpit`); SMTP is only reachable inside the Compose network |
 
-```yml
-version: '3'
+All ports are bound to `127.0.0.1`. The initial users are those of `essencium.init.users` in the application's `application.yaml`, e.g. `devnull@frachtwerk.de` / `adminAdminAdmin`.
 
+```yaml
 services:
   app:
-    image: essencium-backend-development
+    image: frachtwerk/essencium-backend-demo
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: development, postgres
-      APP_URL: http://localhost:8098
-      APP_AUTH_JWT_SECRET: Eanga0ot1ahr7eiNiiph5eeThaiyaiJeeJ3eefieVie9aiJ4ze3cheiwu0Nae5roy6kuiheiFoohibauj5ooQu9aeL8agh8EidoquohngeiheeSh3Sei5uoyupheelie
+      APP_URL: localhost:8098
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/essencium
       SPRING_DATASOURCE_USERNAME: essencium
-      SPRING_DATASOURCE_PASSWORD: geiZae6Oocoomiu2
-      STARTER_DEFAULT_ROLE_NAME: 'USER'
-      STARTER_DEFAULT_ROLE_DESCRIPTION: 'Default User'
-    volumes:
-      - data:/srv/data
+      SPRING_DATASOURCE_PASSWORD: essencium
+      MAIL_HOST: mailpit
     ports:
-      - '8098:8098'
-    deploy:
-      resources:
-        limits:
-          cpus: '2'
-          memory: '4G'
+      - "127.0.0.1:8098:8098"
 
   db:
     image: postgres:19
@@ -69,30 +40,32 @@ services:
       TZ: Europe/Berlin
       POSTGRES_DB: essencium
       POSTGRES_USER: essencium
-      POSTGRES_PASSWORD: geiZae6Oocoomiu2
-    volumes:
-      - db:/var/lib/postgresql
-      - postgres-data:/var/lib/postgresql/data
-    deploy:
-      resources:
-        limits:
-          cpus: '2'
-          memory: '4G'
-
-  pgadmin:
-    image: dpage/pgadmin4
-    restart: unless-stopped
-    environment:
-      - PGADMIN_DEFAULT_EMAIL=admin@frachtwerk.de
-      - PGADMIN_DEFAULT_PASSWORD=haSeichah4Phao2S
-    volumes:
-      - pgadmin:/root/.pgadmin
+      POSTGRES_PASSWORD: essencium
     ports:
-      - '5050:80'
-
-volumes:
-  data:
-  db:
-  postgres-data:
-  pgadmin:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
 ```
+
+The file additionally sets resource limits and defines the `pgadmin` and `mailpit` services.
+
+## Building the Image Locally
+
+`docker/build_docker_image.sh` builds the library and the development application, extracts the layered JAR and builds the image `essencium-backend-development`. Run it from the repository root or from `docker/`:
+
+```bash
+sh docker/build_docker_image.sh
+```
+
+The script runs:
+
+```bash
+mvn -f essencium-backend/pom.xml clean install -Dmaven.test.skip=true
+mvn -f essencium-backend-development/pom.xml clean package -Dmaven.test.skip=true
+cd essencium-backend-development/target && java -Djarmode=tools -jar *.jar extract --layers --destination ./extracted && cd ..
+docker build -t essencium-backend-development .
+```
+
+To run the local build with the Compose file, change `image:` of the `app` service to `essencium-backend-development`.
+
+The image (`essencium-backend-development/Dockerfile`, also used for release images) is based on `eclipse-temurin:25-jre-alpine-3.23`, runs as an unprivileged user, exposes port `8098` and passes `JAVA_OPTS` to the JVM. The `unstable` image is built with the multi-stage `Dockerfile-builder` in the repository root.

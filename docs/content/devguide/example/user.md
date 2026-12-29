@@ -1,15 +1,15 @@
-## Sequence ID Model for the Default User
+# User
 
-By adding the following Maven dependency to your pom.xml, you can make use of a default user entity along with its associated services, all based on a Sequence ID model.
+`essencium-backend` has no concrete user entity; earlier separate model artifacts (`essencium-sequence-model` etc.) no longer exist. The development application implements the user with `Long` IDs in these classes:
 
-This sequence ID model generates unique identifiers for each user entity using a sequence. This sequence can be a simple incrementing number or more complex based on specific business rules. This model can often be beneficial for databases that support sequence objects, as it can ensure uniqueness and sequential order in the identifiers.
+| Class                | Extends / implements                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `User`               | `AbstractBaseUser<Long>`, declares `id` (sequence `hibernate_sequence`), `phone`, `mobile` |
+| `UserRepository`     | `BaseUserRepository<User, Long>`                                                      |
+| `UserDto`            | `BaseUserDto<Long>`                                                                   |
+| `UserRepresentation` | `ModelRepresentation`, with the fields returned by the API                            |
+| `UserAssembler`      | `AbstractRepresentationAssembler<User, UserRepresentation>`, annotated `@Primary`     |
+| `UserService`        | `AbstractUserService<User, EssenciumUserDetails<Long>, Long, UserDto>`                |
+| `UserController`     | `AbstractUserController<User, EssenciumUserDetails<Long>, UserRepresentation, UserDto, BaseUserSpec<User, Long>, Long>`, mapped to `/v1/users` |
 
-### Pom Dependency
-
-```xml title="sequence-model-lib"
-<dependency>
-    <groupId>de.frachtwerk</groupId>
-    <artifactId>essencium-sequence-model</artifactId>
-    <version>${essencium.version}</version>
-</dependency>
-```
+`essencium-backend-development-uuid` contains the same classes with `UUID` IDs. How to add fields such as `phone` and let users update them is described in [Own User](../started/user/ownuser.md).

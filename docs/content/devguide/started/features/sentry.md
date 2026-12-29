@@ -1,42 +1,37 @@
-## [Sentry Configuration and Endpoint Overview](https://sentry.io/)
+# Sentry
 
-This document provides more in-depth instructions and context for configuring Sentry, a popular error tracking tool. It details setting Sentry properties in the `application.yaml` file, container stacks, version tracking, and introducing a new endpoint.
-
-### Configuration in `application.yaml`
-
-To enable Sentry in your application, configure the following properties in your `application.yaml`:
-
-- `api_url`: The URL of your Sentry API. This URL is where your application will send error reports and other Sentry-related requests.
-- `organization`: The name of your organization on Sentry. This will help Sentry categorize and manage error reports sent from your application.
-- `project`: The name of your project on Sentry. Sentry will use this to further categorize and manage your error reports.
-- `environment`, `token` and `dsn` should be set in the Container Stacks
+`essencium-backend` includes `io.sentry:sentry-spring-boot-4`. Error reporting and tracing are configured with the SDK's own `sentry.*` properties; nothing is sent while `sentry.dsn` is empty. See the [Sentry documentation for Spring Boot](https://docs.sentry.io/platforms/java/guides/spring-boot/) for all options.
 
 ```yaml
 sentry:
-  api_url: https://sentry.io/api/
-  organization: my-organization
-  project: my-project
+  dsn: https://<key>@sentry.example.com/<project-id>
+  environment: production
+  release: '@project.version@'
+  traces-sample-rate: 0.1
+  in-app-includes: de.frachtwerk.
 ```
 
-You can find other Configurations in the `application.yaml`(Version tracking `release: @project.version@`)
+`release: '@project.version@'` only works if Maven resource filtering is active for the file, as with `spring-boot-starter-parent`. Errors while sending mails are reported to Sentry as well.
 
-### Feedback Function
+## Essencium Properties
 
-`POST /sentry/feedback`
+Essencium additionally reads `sentry.api-url`, `sentry.organization`, `sentry.project` and `sentry.token`. They are not used to send feedback; `SentryProxyController` only logs a warning at startup if one of them is missing.
 
-- The `eventId` refers to the Sentry Issue Id.
+## User Feedback
 
-#### Input
+`POST /sentry/feedback` is public and forwards user feedback through the SDK (`Sentry.feedback()`), so it needs a configured DSN. The body is Sentry's `io.sentry.protocol.Feedback`:
 
 ```json
 {
-  "eventId": "c3e0aefba2cd43c1b4570f96d14e14dc",
-  "name": "Test User",
-  "email": "test@mail.de",
-  "comments": "Comment to Issue"
+  "message": "The page did not load",
+  "contactEmail": "jane@example.com",
+  "name": "Jane Doe",
+  "associatedEventId": "c3e0aefba2cd43c1b4570f96d14e14dc"
 }
 ```
 
-#### Sentry UI
+`associatedEventId` is the ID of the Sentry event the feedback refers to. The old format (`eventId`, `name`, `email`, `comments`) is still accepted at `POST /sentry/legacy-feedback`, which is deprecated for removal.
 
-![SentryUI](../../../assets/images/sentryfeedback.png)
+![Sentry feedback in the Sentry UI](../../../assets/images/sentryfeedback.png)
+
+Set `essencium.overrides.sentry-proxy-controller: true` to remove the `/sentry` endpoints.

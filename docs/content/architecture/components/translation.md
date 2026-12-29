@@ -1,82 +1,70 @@
-This Spring-Boot application provides a comprehensive Translation Management system that effectively handles the task of language translation. This is implemented through several classes:
+# Translations
 
-1. `TranslationController`: This REST Controller manages the HTTP request-response lifecycle for operations pertaining to translations. It encapsulates functionalities such as downloading, updating, and deleting translations, handling translation files and listing available locale options. Access to these functionalities is securely managed through defined permissions.
+Translations are key-value pairs per locale, stored in the database and served to clients, e.g. as JSON for the frontend. Mails use them as well (`mailTranslation-*.properties`).
 
-2. `Translation`: This class is a JPA Entity representing the database model of a translation. It holds a unique identifier comprising the `Locale` and `Key`. The `Value` represents the translated text.
+Classes: `Translation` (entity), `TranslationDto`, `TranslationService`, `TranslationFileService` (import and export), `TranslationController`.
 
-3. `TranslationDto`: Acting as a Data Transfer Object, this class is responsible for transporting translation data, specifically `Locale`, `Key`, and `Value`, within different processes.
+## Initial translations
 
-4. `TranslationService`: This is the service layer of the system that interacts directly with the `TranslationRepository`. It implements the logic for CRUD operations on the `Translation` objects, maintains the freshness of the data by managing cache, groups translations by keys, and deals with available locales.
+`DefaultTranslationInitializer` loads on every start:
 
-In essence, this Translation Management system is well-equipped to handle various operations related to translations, from CRUD functions to cache management and secure access, making it a comprehensive solution for managing language translations.
-Additionally, they can also be stored in the backend within a .properties file. For each language, a separate file needs to be created:
+- the library defaults `classpath:default_translation/translation-de.properties`, `translation-en.properties`, `mailTranslation-de.properties` and `mailTranslation-en.properties`
+- all application files matching `classpath:translation/*-<language>.properties` with a two-letter language code, e.g. `src/main/resources/translation/app-en.properties`
 
-=== "testProject-en.properties"
+The locale is taken from the file name suffix. Only keys that do not exist yet for that locale are inserted, so changes made via the API are kept.
+
+=== "translation/app-en.properties"
 
     ```properties
     btn.cancel=Cancel
     btn.create=Create
-    btn.delete=Delete
-    btn.update=Update
     ```
 
-=== "testProject-de.properties"
+=== "translation/app-de.properties"
 
     ```properties
     btn.cancel=Abbrechen
     btn.create=Erstellen
-    btn.delete=Löschen
-    btn.update=Ändern
     ```
 
-### Endpoints
+## Endpoints
 
-| Function                                                                                                                                                           | Explanation                                                                    | HTTP-Method |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ----------- |
-| `getTranslationFile(@PathVariable @NotNull final Locale locale, @RequestParam(value = "type", defaultValue = "json") @NotNull final TranslationFileType fileType)` | Downloads all translations for the given locale as a file in the given format. | GET         |
-| `getTranslationFile(@RequestParam(value = "type") final TranslationFileType fileType)`                                                                             | Downloads a specific translation file in the given format.                     | GET         |
-| `updateTranslation(@RequestBody @NotNull final TranslationDto translation)`                                                                                        | Updates an individual translation key-value pair.                              | POST        |
-| `updateTranslation(@Valid @RequestParam("file") @NotNull final MultipartFile translationFile, @Valid @RequestParam("locale") @NotNull final Locale locale)`        | Uploads a set of translations given by a file.                                 | POST        |
-| `updateSingleTranslation(@PathVariable @NotNull final Locale locale, @PathVariable @NotNull final String key, @RequestBody @NotNull final String value)`           | Updates an individual translation key-value pair.                              | PUT         |
-| `updateTranslation(@PathVariable @NotNull final Locale locale, @RequestBody @NotNull final Map<String, Object> translationMap)`                                    | Updates multiple translation key-value pairs at once.                          | PUT         |
-| `getTranslationsGroupedByKey()`                                                                                                                                    | Returns all translations grouped by their key.                                 | GET         |
-| `getAvailableLocales()`                                                                                                                                            | Lists all available locales.                                                   | GET         |
-| `deleteTranslation(@PathVariable @NotNull final String key)`                                                                                                       | Deletes an individual translation by its key.                                  | DELETE      |
-| `collectionOptions()`                                                                                                                                              | Returns the allowed HTTP methods for the collection.                           | OPTIONS     |
+`TranslationController` is mapped to `/v1/translations`. It is not registered if `essencium.overrides.translation-controller` is `true`.
 
-### Model
+| Endpoint                               | Required right       | Description                                                                            |
+| -------------------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `GET /v1/translations`                 | public               | all translations grouped by key                                                        |
+| `GET /v1/translations/{locale}?type=…` | public               | all translations of a locale as file, `type` = `json` (default), `properties`, `xliff` |
+| `GET /v1/translations/file?type=…`     | public               | all locales as one file: JSON, ZIP of `.properties` files, or XLIFF                    |
+| `GET /v1/translations/locales`         | public               | available locales, each with the language names in all available locales               |
+| `POST /v1/translations` (JSON)         | `TRANSLATION_UPDATE` | create or update one translation (`TranslationDto`: `locale`, `key`, `value`)          |
+| `POST /v1/translations` (multipart)    | `TRANSLATION_UPDATE` | import a file (`file`, `locale`); `.properties` and `.xliff`/`.xlf` are supported      |
+| `PUT /v1/translations/{locale}/{key}`  | `TRANSLATION_UPDATE` | set one value, the request body is the value                                           |
+| `PUT /v1/translations/{locale}`        | `TRANSLATION_UPDATE` | set several values, body is a map of keys to values                                    |
+| `DELETE /v1/translations/delete/{key}` | `TRANSLATION_DELETE` | delete a key in all locales                                                            |
+| `OPTIONS /v1/translations/**`          | –                    | allowed methods                                                                        |
 
-#### Database Model
+The `GET` endpoints are public because of the default access rule `permit(GET, "/v1/translations/**")` (see [Security](security.md#public-and-protected-endpoints)). To require a login, remove it in an `EndpointAccessCustomizer` with `removePublic`.
 
-| Field  | Description                                                                                                                           | Constraints |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| locale | Represents the geographical, political, or cultural region for which the translation is intended.                                     | Id          |
-| key    | The unique identifier that connects a specific line of text to its translated versions in different languages.                        | Id          |
-| value  | The translated text associated with the key for the particular locale. Using @Lob annotation, it converts into LONGVARCHAR JDBC type. |             |
+## Database model
 
-#### Output
+Table `FW_TRANSLATION` (default naming strategy), primary key `(locale, key)`.
+
+| Column   | Description                        |
+| -------- | ---------------------------------- |
+| `locale` | e.g. `de`, `en`                    |
+| `key`    | translation key, e.g. `btn.cancel` |
+| `value`  | text, mapped as `LONGVARCHAR`      |
+
+## Output
+
+`GET /v1/translations`:
 
 ```json
 {
-  "aboutUs.contact.title": [
-    {
-      "locale": "en",
-      "key": "aboutUs.contact.title",
-      "value": "Contact"
-    },
-    {
-      "locale": "de",
-      "key": "aboutUs.contact.title",
-      "value": "Kontakt"
-    }
-  ],
-  "aboutUs.locations.title": [
-    {
-      "...": "..."
-    },
-    {
-      "...": "..."
-    }
+  "btn.cancel": [
+    { "locale": "de", "key": "btn.cancel", "value": "Abbrechen" },
+    { "locale": "en", "key": "btn.cancel", "value": "Cancel" }
   ]
 }
 ```

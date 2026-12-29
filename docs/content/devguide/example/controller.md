@@ -1,12 +1,4 @@
-## ExampleController
-
-- @RestController marks the class as a RESTful controller in the Spring MVC context.
-
-- @RequestMapping is used to map web requests onto specific handler classes and methods. In this case, this controller will handle requests made to the "/v1/example" path.
-
-- @ExposesEntity is defined to indicate that a class has some special behavior related to an entity. It associates the controller with the ExampleEntity resource class.
-
-- @Tag is a part of the OpenAPI 3 specification and provides additional metadata for the class.
+# Controller
 
 ```java
 @RestController
@@ -23,6 +15,19 @@ public class ExampleController
 }
 ```
 
-The ExampleController extends the DefaultRestController, specifying the related types as ExampleEntity, ExampleEntityDto, ExampleRepresentation, and ExampleSpecification.
+`DefaultRestController` (see [base classes](base-classes.md)) extends `AbstractAccessAwareController`, which provides these endpoints:
 
-The ExampleController constructor takes an instance of ExampleService and passes it to the superclass' constructor. This represents dependency injection, where the service instance is supplied to the controller, typically by the Spring framework itself.
+| Method    | Path                 | Description                                                         |
+| --------- | -------------------- | ------------------------------------------------------------------- |
+| `GET`     | `/v1/example`        | Page of representations, filtered by the specification, `page`, `size`, `sort` |
+| `GET`     | `/v1/example/basic`  | Unpaged list of `{ id, name }`, filtered by the specification        |
+| `GET`     | `/v1/example/{id}`   | Single representation, `404` if not found                          |
+| `POST`    | `/v1/example`        | Create from the DTO, `201`                                          |
+| `PUT`     | `/v1/example/{id}`   | Replace from the DTO                                                |
+| `PATCH`   | `/v1/example/{id}`   | Update single fields from a JSON object                             |
+| `DELETE`  | `/v1/example/{id}`   | Delete, `204`                                                       |
+| `OPTIONS` | `/v1/example/**`     | Allowed methods (`getAllowedMethods()`)                             |
+
+`PUT`, `PATCH` and `DELETE` first check that the entity matches the specification (otherwise `404`), so access restrictions applied to the specification also apply to modifications.
+
+The endpoints have no rights checks of their own. Everything below `/v1/**` requires authentication; to require rights, override the methods and annotate them, see [Creating Endpoints](../new-page.md#securing-endpoints). `@ExposesEntity` names the served entity class; it is required when `@RestrictAccessToOwnedEntities` is used on the entity, see [Access](../../architecture/components/access.md).

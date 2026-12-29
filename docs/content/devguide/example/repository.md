@@ -1,21 +1,17 @@
-## ExampleRepository
+# Repository and Specification
 
-This Java interface is a Spring Data Repository called `ExampleRepository` for interacting with `ExampleEntity` objects in a database. This repository extends `AbstractRepository`, suggesting it contains common database operations like fetching, saving, deleting, etc. Let's break down the crucial sections of this code.
-
-`@Repository` is a Spring annotation that indicates that the class provides the mechanism for storage, retrieval, search, update, and delete operation on objects. Here it's applied to an interface, which Spring Data will implement dynamically at runtime.
+## Repository
 
 ```java
 @Repository
 public interface ExampleRepository extends AbstractRepository<ExampleEntity> {}
 ```
 
+`AbstractRepository<E>` (see [base classes](base-classes.md)) extends `BaseRepository<E, Long>`, which combines `JpaRepository` and `JpaSpecificationExecutor` and implements `exists(Specification)` as a count query.
+
 ## Specification
 
-The given Java code defines two interfaces, `ExampleContentSpec` and `ExampleSpecification`, that are part of a specification pattern implementation. The specification pattern is a pattern that allows business rules to be chained, checked, and applied to a domain model in a flexible way. These interfaces are typically used with Spring Data JPA to implement custom search or filter operations. Let's breakdown the important sections of the code.
-
-The ExampleSpecification interface extends ExampleContentSpec, meaning it can use the specifications defined in ExampleContentSpec.
-
-By extending ExampleContentSpec, ExampleSpecification inherits all specifications and can be used in a repository or service class to filter ExampleEntity objects based on the "content" field.
+The controller resolves query parameters into a JPA `Specification` with [specification-arg-resolver](https://github.com/tkaczmarzyk/specification-arg-resolver). Each filter is declared as an annotated interface:
 
 ```java
 @Spec(path = "content", params = "content", spec = LikeIgnoreCase.class)
@@ -24,4 +20,10 @@ interface ExampleContentSpec extends ModelSpec<ExampleEntity> {}
 public interface ExampleSpecification extends ExampleContentSpec {}
 ```
 
-As with repository interfaces, Spring Data will automatically generate the implementation of these specification interfaces at runtime.
+`ExampleSpecification` is the `SPEC` type parameter of the controller. Through `ModelSpec` and `BaseModelSpec` it also supports the parameters `ids`, `createdBy`, `updatedBy`, `createdAtFrom`, `createdAtTo`, `updatedAtFrom` and `updatedAtTo`:
+
+```http
+GET /v1/example?content=foo&createdAtFrom=2026-01-01T00:00:00&sort=content,asc
+```
+
+More filters are added as further `@Spec` interfaces in the `extends` list of `ExampleSpecification`. See [Specification](../../architecture/components/specification.md).

@@ -1,26 +1,24 @@
-Essencium supports three authentication methods that can be combined as needed:
+# Security
 
-1. **Local** user database (username / password login) — always active
-2. External **LDAP** directory (username / password login) — optional
-3. External **OAuth 2** provider (OpenID Connect flow) — optional
+Essencium supports three authentication methods, which can be combined:
 
-By default, an initial admin user is created with username `devnull@frachtwerk.de` and password `adminAdminAdmin`. Roles and rights are always managed in the local database, regardless of which authentication method is used.
+1. local users (username and password), always active
+2. LDAP (username and password), `app.auth.ldap.enabled`
+3. OAuth 2 / OpenID Connect, `app.auth.oauth.enabled`
 
-### Classes
+Roles and rights are always managed in the local database. LDAP and OAuth2 users are created locally on their first login if sign-up is allowed (`app.auth.ldap.allow-signup`, `app.auth.oauth.allow-signup`, both default `false`). The library creates no users itself; initial users are configured with `essencium.init.users` (see [Initialization](initialization.md#users)). Configuration: [Authentication Guide](../../devguide/authentication.md).
 
-1. `WebSecurityConfig`: Central Spring Security configuration. Defines which endpoints are protected, registers authentication providers, and sets up the JWT filter chain.
+## Classes
 
-2. `JwtTokenAuthenticationFilter`: A request filter that reads the JWT from the `Authorization: Bearer` header or the `?t=` query parameter, verifies its signature and session validity via `JwtTokenService`, and passes the parsed claims downstream.
+- `WebSecurityConfig`: the filter chain (stateless, CSRF, form login and HTTP Basic disabled), the request matchers from `EssenciumEndpointAccess`, the authentication providers and the JWT filter.
+- `JwtTokenAuthenticationFilter`: runs only for requests matched by a protected rule. Reads the token from the `Authorization: Bearer` header or, if the header is missing, from the query parameter `t` (the value also needs the `Bearer ` prefix), and verifies it with `JwtTokenService`. Rejects refresh tokens. For `/v1/users/me/**` and `/v1/api-tokens/**` it accepts only access tokens, not API tokens. Refresh tokens are only accepted by `POST /auth/renew` from the `refreshToken` cookie; the controller verifies them with the filter's `getAuthentication` itself. For API tokens it checks the IP whitelist and pre-shared secret if configured (`app.auth.token.*`, see [API Token IP Whitelist](../../devguide/started/features/api-token-ip-whitelist.md)).
+- `JwtAuthenticationToken`: the authentication the filter creates; its principal, an `EssenciumUserDetails`, is built from the verified claims without a database lookup.
+- `DaoAuthenticationProvider`: local login against the user table (`AbstractUserService` as `UserDetailsService`).
+- `LdapAuthenticationProvider`: LDAP bind login; maps LDAP groups to roles (`app.auth.ldap.roles`). `LdapUserContextMapper` loads the local user, creates it if `app.auth.ldap.allow-signup` is set and replaces its roles if `app.auth.ldap.update-role` is set.
+- `OAuth2LoginAuthenticationProvider` and `OidcAuthorizationCodeAuthenticationProvider`: OAuth2 and OpenID Connect login via `http.oauth2Login(...)`; `OAuth2SuccessHandler` looks up the local user (or creates it if sign-up is allowed) and issues an access token; OAuth2 logins get no refresh token.
+- `BruteForceProtectionService`: counts failed logins and sets `loginDisabled` after `app.security.max-failed-logins` (default 10) attempts; a successful login resets the counter.
 
-3. `JwtAuthenticationProvider`: Receives the pre-validated claims from the filter and builds a `UserDetails` object from them. Does not perform signature verification or session checks — that responsibility belongs to `JwtTokenAuthenticationFilter`.
-
-4. `DaoAuthenticationProvider`: Handles local username/password logins by loading the user from the database and verifying the password hash.
-
-5. `LdapAuthenticationProvider`: Handles LDAP logins. Binds to the LDAP server with the user's credentials and maps LDAP group memberships to application roles.
-
-6. `OAuth2LoginAuthenticationProvider`: Handles the OAuth 2 / OpenID Connect login flow, configured via `http.oauth2Login(...)` in `WebSecurityConfig`. After a successful redirect from the external provider, the user is looked up or created in the local database.
-
-### Public and Protected Endpoints
+## Public and Protected Endpoints
 
 The access rules are defined in the bean `EssenciumEndpointAccess`. `WebSecurityConfig` builds its request matchers from it, and the API documentation uses the same rules. The defaults are:
 
@@ -31,7 +29,7 @@ The access rules are defined in the bean `EssenciumEndpointAccess`. `WebSecurity
 | optional authentication         | `/v1/contact/**`                                                                                                  | the user is resolved if an `Authorization` header is sent, otherwise the request passes anonymously                               |
 | token checked by the controller | `POST /auth/renew`, `POST /auth/logout`                                                                           | documentation only: public for Spring Security, but the controller requires the bearer token, so they are documented as protected |
 
-Everything that no protected rule matches (e.g. `/auth/token`, `/sentry/**`, `/actuator/**`) is public.
+Everything that no protected rule matches (e.g. `/auth/token`, `/sentry/**`, `/actuator/**`) is public. Only `/oauth2/**` and `/login/oauth2/**` (relative to the context path) always run through the filter chain, because the OAuth2 login needs it.
 
 !!! warning
 
@@ -51,7 +49,7 @@ Everything that no protected rule matches (e.g. `/auth/token`, `/sentry/**`, `/a
     `when-authorized` has no effect on public requests, and `always` publishes
     component details to everyone.
 
-#### Customizing the access rules
+### Customizing the access rules
 
 Applications extend or override the defaults by registering one or more `EndpointAccessCustomizer` beans. They are applied after the defaults, in `@Order`, and the result is used for both the security configuration and the API documentation, so both always agree.
 
@@ -103,7 +101,7 @@ Patterns use the Spring `PathPattern` syntax and are relative to the servlet pat
 
 The API documentation only knows URI templates like `/v2/orders/{id}`, not the concrete values. They are classified conservatively: an operation is documented as public or with optional authentication only if this applies to every value of its path variables. If a rule covers only some values, e.g. `protect("/v2/orders/{id:[0-9]+}")` or `protect("/v2/orders/export")`, the operation `/v2/orders/{id}` keeps the global security requirement. The same applies to a `permit` rule that covers only some values. Wildcards in documented paths (`*`, `**`, `{*rest}`) stand for unknown values as well, so `permit("/v2/{id}")` does not make `/v2/{*rest}` public, whereas `permit("/v2/public/**")` makes `/v2/public/{*rest}` public. A rule with literals around a variable, e.g. `permit("/v2/files/{name}.json")`, covers the operation `/v2/files/{file}.json` completely unless the variable has a regex.
 
-### OpenAPI Security Requirements
+## OpenAPI Security Requirements
 
 Applications usually declare a global security requirement, e.g. `@OpenAPIDefinition(security = @SecurityRequirement(name = "bearerAuth"))`. Without further measures every operation would inherit it, including the public ones. The `PublicEndpointsOpenApiCustomizer` registered by Essencium therefore sets the documented security according to the access rules, including the customized ones:
 
@@ -113,21 +111,31 @@ Applications usually declare a global security requirement, e.g. `@OpenAPIDefini
 
 Operations that declare their own security requirement (`@SecurityRequirement` or an empty `@SecurityRequirements()` on the operation or controller) are left untouched. If there is no global security requirement, the customizer does nothing. It applies to the default document and to all `GroupedOpenApi` groups.
 
-### Password Strength
+## Password Strength
 
-Local password strength is enforced via the [zxcvbn](https://github.com/dropbox/zxcvbn) library. The required strength level (1–4) is configured with `app.security.min-password-strength`; the default is 4 (the development applications use 3). See the [zxcvbn demo](https://lowe.github.io/tryzxcvbn/) to understand how passwords are scored, and this [article](https://dropbox.tech/security/zxcvbn-realistic-password-strength-estimation) for the underlying approach.
+`@StrongPassword` (on `BaseUserDto.password` and `PasswordUpdateRequest.password`, used by `PUT /v1/users/me/password` and `POST /v1/set-password`) rates passwords with [zxcvbn](https://github.com/nulab/zxcvbn4j) on a scale from 0 to 4. The minimum score is `app.security.min-password-strength`, default 4 (the development applications use 3). The [zxcvbn demo](https://lowe.github.io/tryzxcvbn/) shows how passwords are scored.
 
-### JWT Tokens
+## JWT Tokens
 
-Once a login succeeds, the system issues two tokens: a short-lived **access token** and a long-lived **refresh token**. Both are JWTs. Session tokens are stored server-side and looked up by their `kid` (key ID) claim on each request. Token lifetimes are configured with:
+A login creates a refresh token, sent as `HttpOnly`, `Secure` cookie `refreshToken` restricted to the path of `/auth/renew`, and returns a first access token. `POST /auth/renew` issues a new access token and expires the previous access tokens of the same refresh token; it requires the refresh token cookie and the current access token in the `Authorization` header. API tokens (`/v1/api-tokens`) are a third token type for technical clients.
 
-- `app.auth.jwt.access-token-expiration` (default: 900 seconds / 15 minutes)
-- `app.auth.jwt.refresh-token-expiration` (default: 2592000 seconds / 30 days)
+Every token has its own row in the session token table (`SessionToken`) with its own signing key. The token header carries the row ID as `kid`; a token is only valid as long as its row exists. The access token contains the user ID, names, locale, roles, rights and the additional claims of the user (`AbstractBaseUser#getAdditionalClaims`).
 
-### Token Invalidation
+| Property                                    | Default           | Description                                                    |
+| ------------------------------------------- | ----------------- | -------------------------------------------------------------- |
+| `app.auth.jwt.issuer`                       | none, required    | `iss` claim; changing it invalidates all tokens                |
+| `app.auth.jwt.access-token-expiration`      | 900 (15 minutes)  | seconds                                                        |
+| `app.auth.jwt.refresh-token-expiration`     | 2592000 (30 days) | seconds, also the cookie `Max-Age`                             |
+| `app.auth.jwt.max-session-expiration-time`  | 86400 (24 hours)  | the cleanup job deletes tokens expired longer than this ago    |
+| `app.auth.jwt.cleanup-interval`             | 3600 (1 hour)     | seconds between runs of the cleanup job (`EssenciumScheduler`) |
+| `app.auth.jwt.default-api-token-expiration` | 2592000 (30 days) | validity of API tokens without explicit expiration             |
 
-Because session tokens are stored server-side, they can be explicitly revoked. Calling `POST /v1/users/{id}/terminate` deletes all stored session tokens for that user via `JwtTokenService`, immediately invalidating all active access and refresh tokens.
+## Token Invalidation
 
-See the [Authentication Guide](../../devguide/authentication.md) for the API call details.
+Because tokens are stored server-side, deleting their rows revokes them immediately:
 
-> For configuration instructions, see the [Authentication Guide](../../devguide/authentication.md).
+- `POST /v1/users/{id}/terminate` (right `USER_UPDATE`) deletes all session tokens of a user.
+- `POST /auth/logout` deletes the current session.
+- `UserTokenInvalidationAspect` deletes the session tokens of a user when the user is deleted or saved with a changed email, locale, roles, source, enabled or locked state, and of all users of a role when rights are removed from it. Saves by the data initializers are skipped. Roles and rights still assigned to users cannot be deleted (`DataIntegrityViolationException`).
+
+See the [Authentication Guide](../../devguide/authentication.md) for the API calls.

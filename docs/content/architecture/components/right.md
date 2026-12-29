@@ -1,36 +1,46 @@
-The Right Management deals with role-related classes which are essential in managing access rights or permissions within your application.
+# Right Management
 
-1. `RightController`: This class maps to the `/v1/rights` endpoint and is responsible for handling HTTP requests related to rights. It is only active if the `essencium.overrides.right-controller` property is false or missing. It exposes an HTTP GET endpoint to list all the available rights in the system. An OPTIONS method is also present which returns the allowed methods on this endpoint.
+A right is an authority string such as `USER_READ`, checked with `@Secured` or `hasAuthority(...)`. Rights are assigned to [roles](role.md), not directly to users. Rights are defined in code and synchronized into the database on every start (see [Initialization](initialization.md#rights)); the API only lists them.
 
-2. `Right`: This class models the concept of a 'Right' in the application. It is an implementation of `GrantedAuthority`, a Spring Security interface that represents an authority granted to an Authentication object. It has fields for `authority`, which is unique, and `description`. It is an `Entity`, meaning instances are persisted to the database.
+Classes: `Right` (entity, implements `GrantedAuthority`), `RightService`, `RightController`, `RightRepository`.
 
-3. `RightService`: This service layer class handles the business logic for rights, backed by a `RightRepository` for data access. It provides methods like `deleteByAuthority`, `getAll`, `create`, and `update`. In addition to basic CRUD functionality, it also provides some additional methods. The `deleteByAuthority` method, for instance, first removes the right from any roles that have it before deleting the right itself. It interacts with `RoleService`, indicating a close collaboration between roles and rights in the system.
+## Library rights
 
-It's worth noting that while the term 'role' is not explicitly used, the concept is inferred through the interaction between rights and roles in the `RightService`.
+`BasicApplicationRight`: `USER_CREATE`, `USER_READ`, `USER_UPDATE`, `USER_DELETE`, `ROLE_CREATE`, `ROLE_READ`, `ROLE_UPDATE`, `ROLE_DELETE`, `RIGHT_READ`, `TRANSLATION_CREATE`, `TRANSLATION_READ`, `TRANSLATION_UPDATE`, `TRANSLATION_DELETE`.
 
-Together, these classes enable the application to manage the concept of 'rights' effectively, ensuring that each user has the appropriate access level as determined by their granted rights.
+`AdditionalApplicationRights`: `API_DEVELOPER`, `API_TOKEN`, `API_TOKEN_ADMIN`, `SESSION_TOKEN_ADMIN`.
+
+Use the constants of the nested `Authority` classes in annotations, e.g. `@Secured(BasicApplicationRight.Authority.USER_READ)`.
+
+A role holding all `BasicApplicationRight`s is an admin role (`AdminRightRoleCache`). At least one user with an admin role must remain, see [User Management](user.md#abstractuserservice). `TRANSLATION_CREATE` and `TRANSLATION_READ` are not checked by any library endpoint.
+
+`RightService#deleteByAuthority` removes the right from all roles via `RoleService#patch` before deleting it; this fails with `NotAllowedException` if a protected or system role holds the right. `DefaultRightInitializer` removes obsolete rights from roles through `RoleRepository` instead and is not affected.
 
 ## Endpoints
 
-| Function                                    | Explanation                                              | HTTP-Method |
-| ------------------------------------------- | -------------------------------------------------------- | ----------- |
-| `findAll(@NotNull final Pageable pageable)` | Lists all available rights, with support for pagination. | GET         |
-| `collectionOptions()`                       | Returns the allowed HTTP methods for the collection.     | OPTIONS     |
+`RightController` is mapped to `/v1/rights`. It is not registered if `essencium.overrides.right-controller` is `true`.
 
-## Model
+| Endpoint                | Required right | Description                                 |
+| ----------------------- | -------------- | ------------------------------------------- |
+| `GET /v1/rights`        | `RIGHT_READ`   | page of all rights (`page`, `size`, `sort`) |
+| `OPTIONS /v1/rights/**` | –              | allowed methods (`GET`, `HEAD`, `OPTIONS`)  |
 
-### Database Model
+## Database model
 
-| Field       | Description                         | Constraints          |
-| ----------- | ----------------------------------- | -------------------- |
-| authority   | The unique identifier of the right. | Not Null, Id, Unique |
-| description | Description of the right.           | Max Length: 512      |
+Table `FW_RIGHT` (default naming strategy).
 
-### Output
+| Column        | Constraints         |
+| ------------- | ------------------- |
+| `authority`   | primary key         |
+| `description` | max. 512 characters |
+
+## Output
 
 ```json
 {
   "authority": "USER_DELETE",
-  "description": "Delete a user"
+  "description": "",
+  "title": "USER_DELETE",
+  "id": "USER_DELETE"
 }
 ```

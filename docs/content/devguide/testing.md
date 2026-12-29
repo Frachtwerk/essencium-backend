@@ -1,77 +1,53 @@
-# Testing in Spring Boot
+# Testing
 
-In Spring Boot, testing is made easy and accessible with different types for varying test scopes, such as unit and integration tests.
+## Test layout
 
-!!! info
+| Module                          | Directory                  | Runner              | Content                                                                                                                 |
+| ------------------------------- | -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `essencium-backend`             | `src/test/java`            | Surefire (`test`)   | Unit tests with JUnit Jupiter, Mockito and AssertJ                                                                            |
+| `essencium-backend`             | `src/testIntegration/java` | Failsafe (`verify`) | Integration tests against `IntegrationTestApplication`, with PostgreSQL and Mailpit (Testcontainers), embedded LDAP and WireMock |
+| `essencium-backend-development` | `src/test/java`            | Surefire (`test`)   | Tests of the example application, mostly `@SpringBootTest` against the started application                                                         |
 
-    Remember, the goal of testing is not to prove that functions work, but rather
-    to identify when they don't, particularly during changes or updates in the
-    codebase. This ensures the reliability and robustness of your application.
+Failsafe only picks up classes below the package `de.frachtwerk.essencium.backend.test.integration`. Integration tests extend `AbstractEssenciumIntegrationTest`, which starts the PostgreSQL and Mailpit containers, points `spring.datasource.*` and `mail.host`/`mail.port` at them and activates the profile `test_postgresql`; Docker must be running. Received mails can be checked with the `MailpitClient` from `mailpit()`.
 
-## Test Structure
+## Running tests
 
-```plaintext
-project/
-|-- src/
-|   |-- main/
-|       |-- java/
-|           |-- com/
-|               |-- example/
-|                   |-- YourApplication.java
-|-- test/
-|   |-- java/
-|       |-- com/
-|           |-- example/
-|               |-- YourApplicationTests.java
-|-- testIntegration/
-    |-- java/
-        |-- com/
-            |-- example/
-                |-- YourApplicationIT.java
+```bash
+# library and development application, including the formatting check
+mvn -pl essencium-backend,essencium-backend-development -am verify
+
+# unit tests only
+mvn -pl essencium-backend test -Dskip.integration.tests
+
+# integration tests only
+mvn -pl essencium-backend verify -Dskip.unit.tests
+
+# single test classes
+mvn -pl essencium-backend test -Dtest='JwtTokenServiceTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Establish a clear test structure in your project. Create a test folder for unit tests and a testIntegration folder for integration tests, in line with your application's package structure.
+!!! warning
 
-## Unit Tests
+    `-DskipTests` has no effect: Surefire and Failsafe set `skipTests` explicitly from `skip.unit.tests` and `skip.integration.tests`. Use `-Dskip.unit.tests` and `-Dskip.integration.tests`, or `-Dmaven.test.skip=true` to skip compiling and running all tests.
 
-Spring Boot works out-of-the-box with JUnit, a popular testing framework in Java. To write a test, you will typically create a new Java class in your `test` directory. This class will contain methods that each test a specific part of your application code. Annotate these methods with the `@Test` annotation to signal to JUnit that they are test methods.
+CI (`dev.yml` for pull requests, `main.yml` for `main`) runs the unit and integration tests of `essencium-backend` as separate jobs and the tests of both development applications.
 
-Here's an example test class:
+## Testing against the development application
+
+Security and endpoint behavior is tested in the development application, which starts the full application on a random port:
 
 ```java
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class SetPasswordTest {
 
-public class CalculatorTest {
+  @LocalServerPort private int port;
 
-    @Test
-    public void addsTwoNumbers() {
-        Calculator calculator = new Calculator();
-        int result = calculator.add(1, 2);
-        assertEquals(3, result);
-    }
+  @Autowired private UserRepository userRepository;
+
+  // requests with RestClient against http://localhost:{port}
 }
 ```
 
-## Integration Tests
+Examples: `EndpointAccessCustomizerTest`, `ServletPathEndpointAccessTest`, `OpenApiSecurityTest` and `SetPasswordTest` in `essencium-backend-development/src/test/java`.
 
-Spring Boot provides the `@SpringBootTest` annotation to facilitate integration testing. It can be used in conjunction with `@Test` and is responsible for loading the full application context during testing.
-
-```java
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-
-@SpringBootTest
-public class UserServiceTest {
-
-    @Autowired
-    private UserService userService;
-
-    @Test
-    public void fetchesUserById() {
-        User user = userService.fetchById(1L);
-        assertEquals("Alice", user.getName());
-    }
-}
-```
+The `postman` directory contains a collection for API tests with newman, see [Postman-Collection](../architecture/components/postman.md).

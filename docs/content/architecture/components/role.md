@@ -1,66 +1,63 @@
-The provided code consists of role-related classes which are crucial in managing roles and permissions in the application.
+# Role Management
 
-1. `RoleController`: This class is responsible for handling HTTP requests related to roles. It maps to the `/v1/roles` endpoint and provides methods to create, retrieve, update, and delete roles. Security is enforced using `@Secured` annotations. It supports pagination through `Pageable` and exposes endpoints as detailed below.
+A role is a named set of rights. Users have any number of roles; their effective authorities are the rights of all roles plus the role names themselves (see [Right Management](right.md)).
 
-2. `RoleDto`: This class is a Data Transfer Object that carries role-related data between methods. It contains fields such as `name`, `description`, `rights`, and `isProtected`. It is used when creating or updating roles, carrying information from the request to the service layer.
+Classes: `Role` (entity, implements `GrantedAuthority`), `RoleDto` (input), `RoleService`, `RoleController`, `RoleRepository`.
 
-3. `Role`: This class is an Entity representing the concept of a 'Role' in the application, including properties like `name`, `description`, `rights`, `isProtected`, `isDefaultRole`, and `isSystemRole`. It implements `GrantedAuthority` for Spring Security. New properties `isDefaultRole` and `isSystemRole` indicate the role's usage within the system.
+## Rules enforced by RoleService
 
-4. `RoleService`: This class manages the business logic for roles, offering CRUD operations, fetching roles by name, and handling associations with permissions. It includes processing for role creation and deletion and logic for converting a `RoleDto` to a `Role` entity.
-
-It also handles pre-processing and post-processing tasks for the various CRUD operations, performs checks before deletion, and includes logic to convert a `RoleDto` to a `Role` entity. It interacts with `RoleRepository` and `RightRepository` for data access, showing the close relation between roles and rights.
-
-Together, these classes provide a robust structure for managing roles within the system. By implementing necessary checks and transformations, they ensure roles are handled securely and efficiently. They also facilitate the association of rights with roles, enabling fine-grained access control across the application.
+- Protected roles (`isProtected`) cannot be updated, patched or deleted via the service (`403`).
+- System roles (`isSystemRole`) cannot be updated via `PUT` or `PATCH` (`403`): `RoleDto` has no system flag, and `RoleService#save` rejects a change of the flag. System roles are the roles from `essencium.init.roles` and `DefaultRoleInitializer#getAdditionalRoles()` (see [Initialization](initialization.md)); they are maintained there. Roles removed from there lose the system and protected flags on the next start.
+- Only one role can be the default role (`isDefaultRole`); saving a second one is rejected with `400`. It is assigned to new users without roles.
+- A role cannot be deleted while users are assigned to it (`403`).
+- `PATCH` accepts the keys `description`, `isProtected`, `isDefaultRole` and `rights` (list of authority strings); a `name` key is rejected with `400`, other keys are ignored. Note that these keys differ from the JSON names used by `POST` and `PUT` (`protected`, `defaultRole`).
+- Every change resets `AdminRightRoleCache` and invalidates the tokens of affected users (`UserTokenInvalidationAspect`).
 
 ## Endpoints
 
-| Function                                                                                                        | Explanation                                                                     | HTTP-Method |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------- |
-| `findAll(@NotNull final Pageable pageable)`                                                                     | Lists all available roles, including their rights, with support for pagination. | GET         |
-| `findById(@PathVariable("name") @NotNull final String id)`                                                      | Retrieves a specific role by its ID.                                            | GET         |
-| `create(@Valid @RequestBody @NotNull final RoleDto role)`                                                       | Creates a new role.                                                             | POST        |
-| `updateObject(@PathVariable("name") @NotNull final String id, @Valid @RequestBody @NotNull final RoleDto role)` | Updates an existing role with new role data.                                    | PUT         |
-| `update(@PathVariable("name") final String id, @NotNull @RequestBody final Map<String, Object> roleFields)`     | Applies a partial update (patch) to a role.                                     | PATCH       |
-| `delete(@PathVariable("name") @NotNull final String id)`                                                        | Deletes a role by its ID.                                                       | DELETE      |
-| `collectionOptions()`                                                                                           | Returns the allowed HTTP methods for the collection.                            | OPTIONS     |
+`RoleController` is mapped to `/v1/roles`. The path variable is the role name.
 
-## Model
+| Endpoint                  | Required right | Description                                                      |
+| ------------------------- | -------------- | ---------------------------------------------------------------- |
+| `GET /v1/roles`           | `ROLE_READ`    | page of roles including their rights (`page`, `size`, `sort`)    |
+| `GET /v1/roles/{name}`    | `ROLE_READ`    | one role                                                         |
+| `POST /v1/roles`          | `ROLE_CREATE`  | create a role, `409 Conflict` if the name exists                 |
+| `PUT /v1/roles/{name}`    | `ROLE_UPDATE`  | replace a role; the name in the body must match the path (`400`) |
+| `PATCH /v1/roles/{name}`  | `ROLE_UPDATE`  | update single fields                                             |
+| `DELETE /v1/roles/{name}` | `ROLE_DELETE`  | delete a role, `204`                                             |
+| `OPTIONS /v1/roles/**`    | –              | allowed methods                                                  |
 
-### Database Model
+`RoleDto` (JSON body of `POST` and `PUT`): `name` (`@NotBlank`), `description`, `protected`, `defaultRole`, `rights` (set of authority strings; objects with `authority` are accepted as well).
 
-| Field         | Description                                                                         | Constraints                                               |
-| ------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| name          | The unique name of the role.                                                        | Not Null, Id                                              |
-| description   | Description of the role.                                                            |                                                           |
-| isProtected   | Indicates if the role is protected.                                                 |                                                           |
-| isDefaultRole | Indicates if the role is the default for new entities.                              |                                                           |
-| isSystemRole  | Indicates if the role is a system role.                                             |                                                           |
-| rights        | Set of rights associated with the role.                                             | ManyToMany Relationship, Eager Fetch Type                 |
-| editable      | Indicates if the role is editable. Determined by whether the role is not protected. | Computed field, not stored in database                    |
-| authority     | The authority granted by this role. It's the same as the role name.                 | For implementing GrantedAuthority interface, JSON Ignored |
+## Database model
 
-### Output
+Table `FW_ROLE`, rights assignment in `FW_ROLE_RIGHTS` (default naming strategy).
+
+| Column            | Description                         |
+| ----------------- | ----------------------------------- |
+| `name`            | primary key, also the authority     |
+| `description`     |                                     |
+| `is_protected`    | not changeable or deletable via API |
+| `is_default_role` | assigned to new users without roles |
+| `is_system_role`  | defined by configuration or code    |
+
+## Output
 
 ```json
 {
-    "name": "ADMIN",
-    "description": "Application Admin",
-    "rights": [
-        {
-            "authority": "USER_DELETE",
-            "description": ""
-        },
-        {
-            "..."
-        },
-        {
-            "authority": "TRANSLATION_UPDATE",
-            "description": ""
-        }
-    ],
-    "protected": true,
-    "editable": false,
-    "isDefaultRole": false,
-    "isSystemRole": false
+  "name": "ADMIN",
+  "description": "Administrator",
+  "rights": [
+    { "authority": "USER_DELETE", "description": "", "title": "USER_DELETE", "id": "USER_DELETE" },
+    { "authority": "TRANSLATION_UPDATE", "description": "", "title": "TRANSLATION_UPDATE", "id": "TRANSLATION_UPDATE" }
+  ],
+  "protected": true,
+  "defaultRole": false,
+  "systemRole": true,
+  "editable": false,
+  "title": "ADMIN",
+  "id": "ADMIN"
 }
 ```
+
+`editable` is computed as `!protected`. `title` and `id` both repeat the name (`TitleConvention`).

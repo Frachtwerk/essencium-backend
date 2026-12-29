@@ -1,19 +1,19 @@
-Spring Profiles provide a way to segregate parts of your application configuration, making it possible to run under different environments. They can be effectively used to provide different configurations for different technical aspects. Here are some profiles used in this Spring Boot application:
+# Profiles
 
-- **`development`**: This profile is ideal for the development phase of the project. It comes with debug logging, fake email service, and local URLs, providing a setup that facilitates testing and debugging.
+The library itself ships no `application*.yaml` and defines no profiles. The profiles below are defined in the development applications (`essencium-backend-development/src/main/resources`, and except for `debug_h2`, `mssql` and `sentry-debug` also in `essencium-backend-development-uuid`). Applications usually copy and adapt them.
 
-- **`h2`**: This profile sets H2 as the database backend. It's an in-memory database, making it a great choice for development and testing due to its simplicity and ease of setup. However, it's not recommended for production use.
+| Profile        | Content                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development`  | Debug logging, Swagger UI and API docs enabled, H2 console, stack traces in error responses, mail to Mailpit on `localhost:1025`, see [Local PostgreSQL with Docker](../deployment/database.md) |
+| `h2`           | In-memory H2 database, schema from `ddl-auto: update`                                                                                                    |
+| `postgres`     | PostgreSQL on `localhost:5432/essencium`, `ddl-auto: validate`, Flyway migrations from `classpath:migrations`                                            |
+| `mssql`        | Microsoft SQL Server datasource (the development application does not include the driver)                                                               |
+| `ldap`         | `app.auth.ldap.*` with example values, see [LDAP](../features/ldap.md)                                                                                   |
+| `oauth`        | `app.auth.oauth.*` with example values and commented provider examples (Google, GitLab, Keycloak, Azure AD), see [OAuth 2](../features/oauth2.md)       |
+| `local`        | Mail via a local SMTP server on port 1025, OAuth with example providers, API tokens allowed from all addresses                                          |
+| `debug_h2`     | H2 with `ddl-auto: create` and SQL logging                                                                                                               |
+| `sentry-debug` | Activates `SentryInfoLogger`, which sends a Sentry event with all JVM system properties at startup |
 
-- **`postgres`**: This profile configures PostgreSQL as the database backend. PostgreSQL is a powerful, open-source object-relational database system. It's a good choice for production environments due to its robustness and capabilities.
+The values refer to `essencium-backend-development`; the UUID application differs in details, e.g. its `postgres` profile uses the database `essencium-uuid`, keeps `ddl-auto: update` and does not enable Flyway.
 
-- **`ldap`**: When this profile is active, LDAP-based user authentication is enabled and configured. LDAP (Lightweight Directory Access Protocol) is a standard application protocol for accessing and maintaining distributed directory information services.
-
-- **`oauth`**: This profile activates and configures OAuth 2 / OpenID Connect-based user authentication. OAuth 2.0 is a protocol that allows applications to gain limited access to user accounts on an HTTP service, while OpenID Connect is a simple identity layer on top of the OAuth 2.0 protocol.
-
-You can activate these profiles based on the environment and requirements of your application in your `application.yaml`:
-
-```yaml
-spring:
-  profiles:
-    active: development, h2
-```
+`application.yaml` activates `development, h2`. Override with `SPRING_PROFILES_ACTIVE`, e.g. `SPRING_PROFILES_ACTIVE=postgres`.
