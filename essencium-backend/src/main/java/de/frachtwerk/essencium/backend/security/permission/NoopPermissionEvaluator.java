@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.security.permission;
 
 import java.io.Serializable;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.core.Authentication;
 
@@ -32,7 +33,7 @@ import org.springframework.security.core.Authentication;
 public class NoopPermissionEvaluator implements PermissionEvaluator {
   @Override
   public boolean hasPermission(
-      Authentication authentication, Object targetDomainObject, Object permission) {
+      Authentication authentication, @Nullable Object targetDomainObject, Object permission) {
     return false;
   }
 

@@ -59,7 +59,6 @@ public abstract class AbstractDefaultRestController<
               + "Multiple sort criteria are supported.",
       name = "sort",
       array = @ArraySchema(schema = @Schema(type = "string")))
-  @NotNull
   public Page<O> findAll(@NotNull @ParameterObject final Pageable pageable) {
     return service.getAll(pageable);
   }

@@ -98,12 +98,12 @@ public static final long TOKEN_VALIDITY = 3600L;
 
 - Limit to 3-4 parameters
 - Use builder pattern for many parameters
-- Validate input with `@NotNull`, `@Valid`
+- Parameters and return values are non-null by default (`@NullMarked` in `package-info.java`); annotate exceptions with `org.jspecify.annotations.Nullable`
+- Use Jakarta constraints such as `@NotNull` only where they are evaluated: entities, DTOs, configuration properties and controller parameters
+- Use `Objects.requireNonNull` in public methods where `null` would otherwise go unnoticed
 
 ```java
-public User createUser(
-    @NotNull @Valid UserDto dto,
-    @NotNull Role defaultRole) {
+public User createUser(UserDto dto, @Nullable Role defaultRole) {
   // implementation
 }
 ```

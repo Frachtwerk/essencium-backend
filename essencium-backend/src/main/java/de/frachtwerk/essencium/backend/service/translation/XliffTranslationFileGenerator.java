@@ -22,8 +22,6 @@ package de.frachtwerk.essencium.backend.service.translation;
 import static de.frachtwerk.essencium.backend.service.translation.TranslationFileService.TRANSLATION_FILE_CACHE;
 
 import de.frachtwerk.essencium.backend.model.exception.TranslationFileException;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -35,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.sf.okapi.lib.xliff2.core.StartFileData;
 import net.sf.okapi.lib.xliff2.core.Unit;
 import net.sf.okapi.lib.xliff2.writer.XLIFFWriter;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
@@ -48,7 +47,7 @@ public class XliffTranslationFileGenerator implements TranslationFileCreator {
   private final TranslationService translationService;
 
   @Autowired
-  public XliffTranslationFileGenerator(@NotNull final TranslationService translationService) {
+  public XliffTranslationFileGenerator(final TranslationService translationService) {
     this.translationService = translationService;
   }
 
@@ -81,7 +80,7 @@ public class XliffTranslationFileGenerator implements TranslationFileCreator {
       value = TRANSLATION_FILE_CACHE,
       key = "'xliff-local_' + #locale.toString()",
       condition = "#cache==true")
-  public byte[] createLocaleTranslationFile(@NotNull final Locale locale, final boolean cache) {
+  public byte[] createLocaleTranslationFile(final Locale locale, final boolean cache) {
     log.info("Creating xliff file for locale [{}]", locale);
 
     final var units = getUnits(DEFAULT_SOURCE_LOCALE, locale);
@@ -101,24 +100,19 @@ public class XliffTranslationFileGenerator implements TranslationFileCreator {
     return byteArrayOutputStream.toByteArray();
   }
 
-  @NotNull
   private Collection<Unit> getUnits(
-      @Nullable final Locale sourceLocale, @NotNull final Locale targetLocale) {
+      @Nullable final Locale sourceLocale, final Locale targetLocale) {
     final var translationMaps = translationService.getTranslationMaps();
     final var sortedTranslationMaps = new TreeMap<>(translationMaps);
 
     final var extractedUnits = new HashMap<String, Unit>();
-
-    sortedTranslationMaps.keySet().stream()
-        .map(key -> key.split("\\.", 2)[0])
-        .forEach(keyHead -> extractedUnits.putIfAbsent(keyHead, new Unit(keyHead)));
 
     sortedTranslationMaps.forEach((key, value) -> {
       final var splitKey = key.split("\\.", 2);
       final var head = splitKey[0];
       final var tail = splitKey.length == 2 ? splitKey[1] : null;
 
-      final var unit = extractedUnits.get(head);
+      final var unit = extractedUnits.computeIfAbsent(head, Unit::new);
 
       final var segment = unit.appendSegment();
       final var targetTranslation = value.getOrDefault(targetLocale, "");

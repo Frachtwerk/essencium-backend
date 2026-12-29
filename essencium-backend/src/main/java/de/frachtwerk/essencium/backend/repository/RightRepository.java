@@ -20,6 +20,7 @@
 package de.frachtwerk.essencium.backend.repository;
 
 import de.frachtwerk.essencium.backend.model.Right;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -29,5 +30,5 @@ public interface RightRepository
     extends JpaRepository<Right, String>, JpaSpecificationExecutor<Right> {
   void deleteByAuthority(String authority);
 
-  Right findByAuthority(String authority);
+  @Nullable Right findByAuthority(String authority);
 }

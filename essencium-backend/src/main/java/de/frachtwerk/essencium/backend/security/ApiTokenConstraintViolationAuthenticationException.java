@@ -19,13 +19,15 @@
 
 package de.frachtwerk.essencium.backend.security;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AuthenticationServiceException;
 
 /** Authentication exception for API token policy violations (IP/PSK checks). */
 public class ApiTokenConstraintViolationAuthenticationException
     extends AuthenticationServiceException {
 
-  public ApiTokenConstraintViolationAuthenticationException(String message, Throwable cause) {
+  public ApiTokenConstraintViolationAuthenticationException(
+      @Nullable String message, Throwable cause) {
     super(message, cause);
   }
 }

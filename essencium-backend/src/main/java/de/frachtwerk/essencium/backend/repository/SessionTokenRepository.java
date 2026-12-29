@@ -22,10 +22,10 @@ package de.frachtwerk.essencium.backend.repository;
 import de.frachtwerk.essencium.backend.model.SessionToken;
 import de.frachtwerk.essencium.backend.model.SessionTokenType;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -39,7 +39,7 @@ public interface SessionTokenRepository
 
   @Transactional(readOnly = true)
   @Query("SELECT t FROM SessionToken t WHERE t.id IN ?1")
-  SessionToken getSessionTokenById(@NotNull UUID id);
+  @Nullable SessionToken getSessionTokenById(UUID id);
 
   List<SessionToken> findAllByUsernameAndType(String username, SessionTokenType type);
 
@@ -53,8 +53,7 @@ public interface SessionTokenRepository
   @Modifying
   @Transactional
   @Query("delete from SessionToken t where LOWER(t.username) = LOWER(?1) and t.type = ?2")
-  void deleteAllByUsernameEqualsIgnoreCaseAndType(
-      @NotNull String username, @NotNull SessionTokenType type);
+  void deleteAllByUsernameEqualsIgnoreCaseAndType(String username, SessionTokenType type);
 
   @Modifying
   @Transactional

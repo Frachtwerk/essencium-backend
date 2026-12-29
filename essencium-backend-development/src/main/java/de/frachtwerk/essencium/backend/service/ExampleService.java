@@ -24,7 +24,6 @@ import de.frachtwerk.essencium.backend.model.dto.ExampleEntityDto;
 import de.frachtwerk.essencium.backend.model.representation.ExampleRepresentation;
 import de.frachtwerk.essencium.backend.model.representation.assembler.ExampleAssembler;
 import de.frachtwerk.essencium.backend.repository.ExampleRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
@@ -32,13 +31,13 @@ import org.springframework.stereotype.Service;
 public class ExampleService
     extends DefaultAssemblingEntityService<ExampleEntity, ExampleEntityDto, ExampleRepresentation> {
 
-  protected ExampleService(@NotNull ExampleRepository repository, ExampleAssembler assembler) {
+  protected ExampleService(ExampleRepository repository, ExampleAssembler assembler) {
     super(repository, assembler);
   }
 
   @Override
-  protected @NotNull <E extends ExampleEntityDto> ExampleEntity convertDtoToEntity(
-      @NotNull E entity, Optional<ExampleEntity> currentEntityOpt) {
+  protected <E extends ExampleEntityDto> ExampleEntity convertDtoToEntity(
+      E entity, Optional<ExampleEntity> currentEntityOpt) {
     return ExampleEntity.builder().id(entity.getId()).content(entity.getContent()).build();
   }
 }

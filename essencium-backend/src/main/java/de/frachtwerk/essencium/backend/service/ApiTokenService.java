@@ -52,6 +52,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -185,7 +186,7 @@ public class ApiTokenService extends AbstractEntityService<ApiToken, UUID, ApiTo
   }
 
   @Override
-  protected ApiToken patchPreProcessing(UUID uuid, Map<String, Object> fieldUpdates) {
+  protected ApiToken patchPreProcessing(UUID uuid, Map<String, @Nullable Object> fieldUpdates) {
     // Only status updates are allowed via PATCH
     if (fieldUpdates.containsKey("status")) {
       Object object = fieldUpdates.get("status");

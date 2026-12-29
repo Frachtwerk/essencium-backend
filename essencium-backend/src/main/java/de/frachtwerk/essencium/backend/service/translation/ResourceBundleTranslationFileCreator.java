@@ -23,7 +23,6 @@ import static de.frachtwerk.essencium.backend.service.translation.TranslationFil
 
 import de.frachtwerk.essencium.backend.model.Translation;
 import de.frachtwerk.essencium.backend.model.exception.TranslationFileException;
-import jakarta.validation.constraints.NotNull;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -50,8 +49,7 @@ public class ResourceBundleTranslationFileCreator implements TranslationFileCrea
   private final TranslationService translationService;
 
   @Autowired
-  public ResourceBundleTranslationFileCreator(
-      @NotNull final TranslationService translationService) {
+  public ResourceBundleTranslationFileCreator(final TranslationService translationService) {
     this.translationService = translationService;
   }
 
@@ -132,7 +130,7 @@ public class ResourceBundleTranslationFileCreator implements TranslationFileCrea
       value = TRANSLATION_FILE_CACHE,
       key = "'resource-bundle-local_' + #locale.toString()",
       condition = "#cache==true")
-  public byte[] createLocaleTranslationFile(final @NotNull Locale locale, final boolean cache) {
+  public byte[] createLocaleTranslationFile(final Locale locale, final boolean cache) {
     log.info("Creating resource bundle file for locale [{}]", locale);
 
     var translations = translationService.getTranslations(locale);

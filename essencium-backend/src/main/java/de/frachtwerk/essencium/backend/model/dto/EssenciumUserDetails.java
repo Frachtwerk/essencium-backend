@@ -19,7 +19,6 @@
 
 package de.frachtwerk.essencium.backend.model.dto;
 
-import jakarta.annotation.Nonnull;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Locale;
@@ -33,6 +32,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
 import lombok.experimental.SuperBuilder;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -54,7 +54,7 @@ public class EssenciumUserDetails<ID extends Serializable>
   public static final Locale DEFAULT_LOCALE = Locale.GERMAN;
 
   @Override
-  public @Nonnull Collection<? extends GrantedAuthority> getAuthorities() {
+  public @NonNull Collection<? extends GrantedAuthority> getAuthorities() {
     return Stream.concat(
             roles.stream().map(role -> new RoleGrantedAuthority(role.getAuthority())),
             rights.stream().map(right -> new RightGrantedAuthority(right.getAuthority())))

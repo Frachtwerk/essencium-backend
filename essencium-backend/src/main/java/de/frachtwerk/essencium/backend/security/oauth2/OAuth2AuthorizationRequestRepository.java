@@ -23,6 +23,7 @@ import de.frachtwerk.essencium.backend.security.oauth2.util.CookieUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,7 @@ public class OAuth2AuthorizationRequestRepository
     this.sessionAttributeName = DEFAULT_AUTHORIZATION_REQUEST_ATTR_NAME;
   }
 
-  public OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
+  public @Nullable OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
     Assert.notNull(request, "request cannot be null");
     String stateParameter = this.getStateParameter(request);
     if (stateParameter == null) {
@@ -54,7 +55,7 @@ public class OAuth2AuthorizationRequestRepository
   }
 
   public void saveAuthorizationRequest(
-      OAuth2AuthorizationRequest authorizationRequest,
+      @Nullable OAuth2AuthorizationRequest authorizationRequest,
       HttpServletRequest request,
       HttpServletResponse response) {
 
@@ -75,7 +76,7 @@ public class OAuth2AuthorizationRequestRepository
     }
   }
 
-  public OAuth2AuthorizationRequest removeAuthorizationRequest(
+  public @Nullable OAuth2AuthorizationRequest removeAuthorizationRequest(
       HttpServletRequest request, HttpServletResponse response) {
     Assert.notNull(response, "response cannot be null");
     OAuth2AuthorizationRequest authorizationRequest = this.loadAuthorizationRequest(request);
@@ -86,11 +87,11 @@ public class OAuth2AuthorizationRequestRepository
     return authorizationRequest;
   }
 
-  private String getStateParameter(HttpServletRequest request) {
+  private @Nullable String getStateParameter(HttpServletRequest request) {
     return request.getParameter("state");
   }
 
-  private OAuth2AuthorizationRequest getAuthorizationRequest(HttpServletRequest request) {
+  private @Nullable OAuth2AuthorizationRequest getAuthorizationRequest(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
     return session != null
         ? (OAuth2AuthorizationRequest) session.getAttribute(this.sessionAttributeName)

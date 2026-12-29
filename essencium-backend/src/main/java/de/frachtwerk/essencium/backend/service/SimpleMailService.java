@@ -26,7 +26,6 @@ import freemarker.template.TemplateException;
 import io.sentry.Sentry;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.Locale;
@@ -53,15 +52,15 @@ public class SimpleMailService {
 
   @Autowired
   public SimpleMailService(
-      @NotNull final JavaMailSender mailSender,
-      @NotNull final MailProperties mailProperties,
-      @NotNull final FreeMarkerConfigurer freemarkerConfigurer) {
+      final JavaMailSender mailSender,
+      final MailProperties mailProperties,
+      final FreeMarkerConfigurer freemarkerConfigurer) {
     this.mailSender = mailSender;
     this.freemarkerConfigurer = freemarkerConfigurer;
     this.mailProperties = mailProperties;
   }
 
-  public void sendMail(@NotNull final Mail draftMail) {
+  public void sendMail(final Mail draftMail) {
     if (mailProperties.isEnabled()) {
       MimeMessagePreparator messagePreparator =
           mailMessage -> getDefaultMimeMessageHelper(mailMessage, draftMail);
@@ -84,9 +83,7 @@ public class SimpleMailService {
   }
 
   public void sendMail(
-      @NotNull final Mail draftMail,
-      String attachmentFileName,
-      InputStreamSource attachmentSource) {
+      final Mail draftMail, String attachmentFileName, InputStreamSource attachmentSource) {
     if (mailProperties.isEnabled()) {
       MimeMessagePreparator messagePreparator =
           mailMessage -> {
@@ -104,8 +101,7 @@ public class SimpleMailService {
     }
   }
 
-  private MimeMessageHelper getDefaultMimeMessageHelper(
-      MimeMessage mailMessage, @NotNull Mail draftMail)
+  private MimeMessageHelper getDefaultMimeMessageHelper(MimeMessage mailMessage, Mail draftMail)
       throws MessagingException, UnsupportedEncodingException {
     MailProperties.DefaultSender defaultSender = mailProperties.getDefaultSender();
     MailProperties.DebugReceiver debugReceiver = mailProperties.getDebugReceiver();
@@ -128,9 +124,7 @@ public class SimpleMailService {
   }
 
   public String getMessageFromTemplate(
-      @NotNull final String template,
-      @NotNull final Locale locale,
-      @NotNull final Object dataObject)
+      final String template, final Locale locale, final Object dataObject)
       throws IOException, TemplateException {
     Template freemarkerTemplate =
         freemarkerConfigurer.getConfiguration().getTemplate(template, locale);

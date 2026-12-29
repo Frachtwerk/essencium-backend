@@ -20,7 +20,6 @@
 package de.frachtwerk.essencium.backend.service.translation;
 
 import de.frachtwerk.essencium.backend.model.Translation;
-import jakarta.validation.constraints.NotNull;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -42,7 +41,7 @@ public class JsonTranslationFileCreator implements TranslationFileCreator {
   private final TranslationService translationService;
 
   @Autowired
-  public JsonTranslationFileCreator(@NotNull final TranslationService translationService) {
+  public JsonTranslationFileCreator(final TranslationService translationService) {
     this.translationService = translationService;
   }
 
@@ -77,7 +76,7 @@ public class JsonTranslationFileCreator implements TranslationFileCreator {
       value = TranslationFileService.TRANSLATION_FILE_CACHE,
       key = "'json-local_' + #locale.toString()",
       condition = "#cache==true")
-  public byte[] createLocaleTranslationFile(final @NotNull Locale locale, final boolean cache) {
+  public byte[] createLocaleTranslationFile(final Locale locale, final boolean cache) {
     log.info("Creating json file for locale [{}]", locale);
 
     var translations = translationService.getTranslations(locale);
@@ -90,8 +89,7 @@ public class JsonTranslationFileCreator implements TranslationFileCreator {
     return translationFile;
   }
 
-  @NotNull
-  private Map<String, Object> buildObjectMap(@NotNull final Collection<Translation> translations) {
+  private Map<String, Object> buildObjectMap(final Collection<Translation> translations) {
     final var finalMap = new HashMap<String, Object>();
     final var processMap = new HashMap<String, Collection<Translation>>();
     translations.forEach(translation -> {

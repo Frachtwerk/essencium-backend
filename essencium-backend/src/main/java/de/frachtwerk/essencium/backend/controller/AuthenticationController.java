@@ -36,7 +36,6 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Nullable;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,11 +46,13 @@ import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
@@ -95,7 +96,7 @@ public class AuthenticationController {
   private final OAuth2ClientRegistrationProperties oAuth2ClientRegistrationProperties;
   private final AppOAuth2Properties appOAuth2Properties;
 
-  public static String getBearerTokenHeader(HttpServletRequest request) {
+  public static @Nullable String getBearerTokenHeader(HttpServletRequest request) {
     return request.getHeader(HttpHeaders.AUTHORIZATION);
   }
 
@@ -105,7 +106,9 @@ public class AuthenticationController {
       description = "Log in to request a new JWT token using username and password")
   public TokenResponse postLogin(
       @RequestBody @Validated LoginRequest login,
-      @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
+      @RequestHeader(value = HttpHeaders.USER_AGENT, required = false)
+          @Parameter(schema = @Schema(type = "string"))
+          @Nullable String userAgent,
       HttpServletRequest request,
       HttpServletResponse response) {
     try {
@@ -121,7 +124,8 @@ public class AuthenticationController {
       // Get refresh token
       String refreshToken =
           jwtTokenService.login(
-              ((AbstractBaseUser<? extends Serializable>) authentication.getPrincipal())
+              ((AbstractBaseUser<? extends Serializable>)
+                      Objects.requireNonNull(authentication.getPrincipal()))
                   .toEssenciumUserDetails(),
               userAgent);
 
@@ -223,20 +227,22 @@ public class AuthenticationController {
                       return result;
                     }));
     for (Map.Entry<String, Map<String, Object>> entry : map.entrySet()) {
-      OAuth2ClientRegistrationProperties.ClientProvider clientProvider =
-          oAuth2ClientRegistrationProperties.getProvider().get(entry.getKey());
+      Optional<OAuth2ClientRegistrationProperties.ClientProvider> clientProvider =
+          Optional.ofNullable(oAuth2ClientRegistrationProperties.getProvider().get(entry.getKey()));
       entry
           .getValue()
           .put(
               "allowSignup",
-              Objects.requireNonNullElseGet(
-                  clientProvider.getAllowSignup(), appOAuth2Properties::isAllowSignup));
+              clientProvider
+                  .map(OAuth2ClientRegistrationProperties.ClientProvider::getAllowSignup)
+                  .orElseGet(appOAuth2Properties::isAllowSignup));
       entry
           .getValue()
           .put(
               "updateRole",
-              Objects.requireNonNullElseGet(
-                  clientProvider.getUpdateRole(), appOAuth2Properties::isUpdateRole));
+              clientProvider
+                  .map(OAuth2ClientRegistrationProperties.ClientProvider::getUpdateRole)
+                  .orElseGet(appOAuth2Properties::isUpdateRole));
     }
     return map;
   }

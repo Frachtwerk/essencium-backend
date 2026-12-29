@@ -24,7 +24,6 @@ import de.frachtwerk.essencium.backend.model.User;
 import de.frachtwerk.essencium.backend.model.dto.EssenciumUserDetails;
 import de.frachtwerk.essencium.backend.model.dto.UserDto;
 import de.frachtwerk.essencium.backend.repository.UserRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -43,12 +42,12 @@ public class UserService
 
   @Autowired
   protected UserService(
-      @NotNull UserRepository userRepository,
-      @NotNull PasswordEncoder passwordEncoder,
-      @NotNull UserMailService userMailService,
-      @NotNull RoleService roleService,
-      @NotNull AdminRightRoleCache adminRightRoleCache,
-      @NotNull JwtTokenService jwtTokenService) {
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      UserMailService userMailService,
+      RoleService roleService,
+      AdminRightRoleCache adminRightRoleCache,
+      JwtTokenService jwtTokenService) {
     super(
         userRepository,
         passwordEncoder,
@@ -59,8 +58,7 @@ public class UserService
   }
 
   @Override
-  protected @NotNull <E extends UserDto> User convertDtoToEntity(
-      @NotNull E entity, Optional<User> currentEntityOpt) {
+  protected <E extends UserDto> User convertDtoToEntity(E entity, Optional<User> currentEntityOpt) {
     Set<Role> roles =
         entity.getRoles().stream().map(roleService::getByName).collect(Collectors.toSet());
 
@@ -94,9 +92,8 @@ public class UserService
     return fields;
   }
 
-  @NotNull
   @Override
-  protected Pageable getAllPreProcessing(@NotNull final Pageable pageable) {
+  protected Pageable getAllPreProcessing(final Pageable pageable) {
     Sort.Order nameSortOrder = pageable.getSort().getOrderFor("name");
 
     if (nameSortOrder == null) {

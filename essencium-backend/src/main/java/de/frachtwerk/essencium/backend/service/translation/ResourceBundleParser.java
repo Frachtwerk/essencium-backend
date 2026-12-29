@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.service.translation;
 
 import de.frachtwerk.essencium.backend.model.Translation;
 import de.frachtwerk.essencium.backend.model.exception.TranslationFileException;
-import jakarta.validation.constraints.NotNull;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,8 +37,7 @@ public class ResourceBundleParser implements TranslationFileParser {
   private static final String COMMENT_START = "#";
 
   @Override
-  public Collection<Translation> parse(
-      @NotNull final InputStream fileStream, @NotNull final Locale targetLocale) {
+  public Collection<Translation> parse(final InputStream fileStream, final Locale targetLocale) {
     var translations = new LinkedList<Translation>();
 
     try (var fileReader = new BufferedReader(new InputStreamReader(fileStream))) {
@@ -56,9 +54,7 @@ public class ResourceBundleParser implements TranslationFileParser {
     return translations;
   }
 
-  @NotNull
-  private Translation parseSingleLine(
-      @NotNull final String singleLine, @NotNull final Locale locale) {
+  private Translation parseSingleLine(final String singleLine, final Locale locale) {
     var splitString = singleLine.split(SEPARATOR, 2);
     if (splitString.length != 2) {
       throw new TranslationFileException("Unable to parse line: " + singleLine);

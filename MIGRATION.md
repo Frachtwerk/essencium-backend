@@ -1,5 +1,20 @@
 # Migration Guide
 
+## Version `4.2.0`
+
+### JSpecify instead of Jakarta `@NotNull` for nullness
+
+Essencium declares nullness with JSpecify. All packages except those with entities, DTOs, representations and configuration properties are `@NullMarked`: parameters and return values are non-null unless annotated with `@Nullable`. Jakarta `@NotNull` stays on entities, DTOs, configuration properties and controller parameters.
+
+- Spring Data enforces `@NullMarked` for the Essencium repositories: passing `null` to a non-null parameter, e.g. `RoleRepository.findByName(null)`, throws an `InvalidDataAccessApiUsageException` instead of running a query with `null`. Your own repositories extending e.g. `BaseUserRepository` are only checked if their package is `@NullMarked` as well.
+- `RoleService.getByName`, `RoleService.getDefaultRole`, `RoleRepository.findByName`, `RightRepository.findByAuthority` and `SessionTokenRepository.getSessionTokenById` are now declared `@Nullable`. They could return `null` before.
+- Lombok `@NonNull` was removed, and with it the generated null checks in `ApiTokenAssembler`, `UserRepresentationDefaultAssembler` and `LikeConcatenated`. `UserRepresentationDefaultAssembler.toModel` still rejects `null`. `@NonNull` on your own assemblers keeps working, but is no longer needed to declare the contract.
+
+**Action required:**
+
+- Kotlin, NullAway or similar checkers may report new errors in code that calls or overrides Essencium methods. Handle `null` or adjust the signatures.
+- If a class of yours is annotated with `@Validated` and overrides an Essencium service method, remove Jakarta constraints from the parameters of that method. Bean Validation rejects them with `HV000151`, because the overridden method no longer declares them.
+
 ## Version `4.1.0`
 
 Essencium is now based on Spring Boot 4.2.1. Read the [Spring Boot 4.2 Release Notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes) for your own application, in particular:

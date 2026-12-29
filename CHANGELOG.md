@@ -6,6 +6,13 @@
 
 ### 🐞 Bug Fixes
 
+- `GET /auth/oauth-registrations` and the logout of OAuth2 users no longer fail for a client registration without a matching `provider` entry or if the `registration` or `provider` section is missing; the global defaults and the given redirect URL are used.
+- `PATCH /v1/users/me` accepts `null` to clear a nullable field. It failed with a `NullPointerException` before.
+
+### 🧹 Refactoring
+
+- Nullness is declared with [JSpecify](https://jspecify.dev) instead of Jakarta `@NotNull`, `jakarta.annotation.Nullable` and Lombok `@NonNull` (#380). All packages except those with entities, DTOs, representations and configuration properties are `@NullMarked`, and NullAway reports violations as compiler warnings. Jakarta annotations remain where they are evaluated at runtime: entities, DTOs, configuration properties and controller parameters. See [MIGRATION.md](MIGRATION.md).
+
 ### 🔨 Dependency Upgrades
 
 ## Version `4.1.0`

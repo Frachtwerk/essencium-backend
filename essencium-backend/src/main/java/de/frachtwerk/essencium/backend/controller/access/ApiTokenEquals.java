@@ -36,13 +36,14 @@ import java.util.Objects;
 import java.util.Optional;
 import net.kaczmarzyk.spring.data.jpa.domain.PathSpecification;
 import net.kaczmarzyk.spring.data.jpa.utils.QueryContext;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 public class ApiTokenEquals extends PathSpecification<ApiToken> {
   @Serial private static final long serialVersionUID = 1L;
   private final String paramValue;
 
-  public ApiTokenEquals(QueryContext queryContext, String path, String[] httpParamValues) {
+  public ApiTokenEquals(
+      QueryContext queryContext, String path, String @Nullable [] httpParamValues) {
     super(queryContext, path);
     if (httpParamValues == null || httpParamValues.length != 1) {
       throw new InvalidInputException();
@@ -52,9 +53,7 @@ public class ApiTokenEquals extends PathSpecification<ApiToken> {
 
   @Override
   public Predicate toPredicate(
-      @NonNull Root<ApiToken> root,
-      @NonNull CriteriaQuery<?> query,
-      @NonNull CriteriaBuilder criteriaBuilder) {
+      Root<ApiToken> root, CriteriaQuery<?> query, CriteriaBuilder criteriaBuilder) {
     Optional<EssenciumUserDetails<Serializable>> userDetails = getUserDetailsFromAuthentication();
     if (userDetails.isPresent()) {
       if (hasRight(userDetails.get(), AdditionalApplicationRights.API_TOKEN_ADMIN.getAuthority())) {

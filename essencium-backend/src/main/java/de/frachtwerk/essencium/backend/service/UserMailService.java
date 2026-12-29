@@ -27,7 +27,6 @@ import de.frachtwerk.essencium.backend.model.representation.TokenRepresentation;
 import de.frachtwerk.essencium.backend.service.translation.TranslationService;
 import freemarker.template.TemplateException;
 import io.sentry.Sentry;
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.util.Locale;
@@ -43,22 +42,20 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class UserMailService {
 
-  @NotNull private final SimpleMailService mailService;
+  private final SimpleMailService mailService;
 
-  @NotNull private final MailProperties.NewUserMail newUserMailConfig;
+  private final MailProperties.NewUserMail newUserMailConfig;
 
-  @NotNull private final MailProperties.ResetTokenMail resetTokenMailConfig;
+  private final MailProperties.ResetTokenMail resetTokenMailConfig;
 
-  @NotNull private final MailProperties.Branding mailBranding;
-  @NotNull private final MailProperties.NewLoginMail newLoginMailConfig;
+  private final MailProperties.Branding mailBranding;
+  private final MailProperties.NewLoginMail newLoginMailConfig;
 
-  @NotNull private final TranslationService translationService;
+  private final TranslationService translationService;
 
   @Async
   public void sendNewUserMail(
-      @NotNull final String userMailAddress,
-      @NotNull final String resetToken,
-      @NotNull final Locale locale) {
+      final String userMailAddress, final String resetToken, final Locale locale) {
     if (newUserMailConfig.isEnabled()) {
       final String resetLink = mailBranding.getUrl() + newUserMailConfig.getResetLink();
       final String subject =
@@ -89,9 +86,7 @@ public class UserMailService {
 
   @Async
   public void sendResetToken(
-      @NotNull final String userMailAddress,
-      @NotNull final String resetToken,
-      @NotNull final Locale locale) {
+      final String userMailAddress, final String resetToken, final Locale locale) {
     if (resetTokenMailConfig.isEnabled()) {
       final String resetLink = mailBranding.getUrl() + resetTokenMailConfig.getResetLink();
       final String subject =

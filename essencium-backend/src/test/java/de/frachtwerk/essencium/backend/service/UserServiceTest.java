@@ -27,6 +27,7 @@ import static de.frachtwerk.essencium.backend.api.data.user.TestObjectsUser.TEST
 import static de.frachtwerk.essencium.backend.api.data.user.TestObjectsUser.TEST_USER_ID;
 import static de.frachtwerk.essencium.backend.api.mocking.MockConfig.configure;
 import static de.frachtwerk.essencium.backend.api.mocking.MockConfig.givenMocks;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doReturn;
@@ -855,6 +856,23 @@ public class UserServiceTest {
       assertThat(userRepositoryMock).invokedSaveNTimes(1);
       assertThat(userRepositoryMock).invokedFindByIdNTimes(2);
       assertThat(userRepositoryMock).hasNoMoreInteractions();
+    }
+
+    @Test
+    @DisplayName("Should clear a field if its value is null")
+    void testUpdateUserByFieldsWithNullValue(
+        UserStub existingUser, UsernamePasswordAuthenticationToken loggedInPrincipal) {
+      PATCH_FIELDS.put("firstName", null);
+
+      givenMocks(
+          configure(userRepositoryMock)
+              .returnAlwaysPassedObjectOnSave()
+              .returnOnFindByIdFor(existingUser.getId(), existingUser));
+
+      final var updatedSelf =
+          testSubject.selfUpdate((UserStub) loggedInPrincipal.getPrincipal(), PATCH_FIELDS);
+
+      assertNull(updatedSelf.getFirstName());
     }
 
     @Test

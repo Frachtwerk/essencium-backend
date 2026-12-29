@@ -39,9 +39,7 @@ import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwt;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
-import jakarta.annotation.Nullable;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.io.Serializable;
 import java.net.URI;
@@ -62,6 +60,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.authentication.session.SessionAuthenticationException;
@@ -107,6 +106,7 @@ public class JwtTokenService implements Clock {
 
   private final AppJwtProperties appJwtProperties;
 
+  @SuppressWarnings("NullAway.Init") // set by AbstractUserService
   @Setter
   private AbstractUserService<
           ? extends AbstractBaseUser<?>,
@@ -260,7 +260,7 @@ public class JwtTokenService implements Clock {
       EssenciumUserDetails<? extends Serializable> user,
       SessionTokenType sessionTokenType,
       long accessTokenExpiration,
-      String userAgent,
+      @Nullable String userAgent,
       @Nullable SessionToken refreshToken) {
     Date now = now();
     Date expiration = Date.from(now.toInstant().plusSeconds(accessTokenExpiration));
@@ -272,7 +272,7 @@ public class JwtTokenService implements Clock {
       SessionTokenType sessionTokenType,
       Date now,
       Date expiration,
-      String userAgent,
+      @Nullable String userAgent,
       @Nullable SessionToken refreshToken) {
     if (sessionTokenType == SessionTokenType.ACCESS && refreshToken != null) {
       // invalidate all ACCESS_TOKENs that belong to this REFRESH_TOKEN
@@ -310,7 +310,7 @@ public class JwtTokenService implements Clock {
     }
   }
 
-  public String renew(String bearerToken, String userAgent) {
+  public String renew(String bearerToken, @Nullable String userAgent) {
     SessionToken sessionToken = getRequestingToken(bearerToken);
     EssenciumUserDetails<? extends Serializable> user =
         userService.loadUserByUsername(sessionToken.getUsername()).toEssenciumUserDetails();
@@ -366,10 +366,10 @@ public class JwtTokenService implements Clock {
    * @param response the HTTP response to send the redirect
    */
   public void logout(
-      @NotNull String authorizationHeader,
+      String authorizationHeader,
       @Nullable URI redirectUri,
-      @NotNull OAuth2ClientRegistrationProperties oAuth2ClientRegistrationProperties,
-      @NotNull HttpServletResponse response) {
+      OAuth2ClientRegistrationProperties oAuth2ClientRegistrationProperties,
+      HttpServletResponse response) {
     String token =
         Optional.ofNullable(authorizationHeader)
             .map(JwtTokenAuthenticationFilter::extractBearerToken)
@@ -397,16 +397,19 @@ public class JwtTokenService implements Clock {
       return;
     }
 
-    String provider =
-        oAuth2ClientRegistrationProperties.getRegistration().get(source).getProvider();
-    String logoutUri =
-        oAuth2ClientRegistrationProperties.getProvider().get(provider).getLogoutUri();
-    URI uri = Optional.ofNullable(logoutUri).map(URI::create).orElse(redirectUri);
+    URI uri =
+        Optional.ofNullable(oAuth2ClientRegistrationProperties.getRegistration().get(source))
+            .map(OAuth2ClientRegistrationProperties.Registration::getProvider)
+            .map(provider -> oAuth2ClientRegistrationProperties.getProvider().get(provider))
+            .map(OAuth2ClientRegistrationProperties.ClientProvider::getLogoutUri)
+            .map(URI::create)
+            .orElse(redirectUri);
 
     createRedirectOnLogout(uri, response);
   }
 
-  private static void createRedirectOnLogout(URI redirectUri, HttpServletResponse response) {
+  private static void createRedirectOnLogout(
+      @Nullable URI redirectUri, HttpServletResponse response) {
     if (Objects.nonNull(redirectUri) && isSafeRedirectUri(redirectUri)) {
       try {
         response.sendRedirect(redirectUri.toString());

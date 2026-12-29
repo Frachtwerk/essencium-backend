@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.service;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseModel;
 import de.frachtwerk.essencium.backend.repository.BaseRepository;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Optional;
 
@@ -35,14 +34,12 @@ public class BaseEntityServiceDefaultImplementation<
         T extends AbstractBaseModel<ID>, ID extends Serializable>
     extends AbstractEntityService<T, ID, T> {
 
-  BaseEntityServiceDefaultImplementation(final @NotNull BaseRepository<T, ID> repository) {
+  BaseEntityServiceDefaultImplementation(final BaseRepository<T, ID> repository) {
     super(repository);
   }
 
-  @NotNull
   @Override
-  protected <E extends T> T convertDtoToEntity(
-      @NotNull final E entity, Optional<T> currentEntityOpt) {
+  protected <E extends T> T convertDtoToEntity(final E entity, Optional<T> currentEntityOpt) {
     return entity;
   }
 }

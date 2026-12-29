@@ -29,8 +29,6 @@ import de.frachtwerk.essencium.backend.model.SequenceIdModel;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceUpdateException;
 import de.frachtwerk.essencium.backend.repository.BaseRepository;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.net.URI;
@@ -50,6 +48,7 @@ import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -625,14 +624,13 @@ class AbstractEntityServiceTest {
 
   static class TestImpl extends AbstractEntityService<TestSequenceIdModel, Long, Long> {
 
-    TestImpl(final @NotNull BaseRepository<TestSequenceIdModel, Long> repository) {
+    TestImpl(final BaseRepository<TestSequenceIdModel, Long> repository) {
       super(repository);
     }
 
-    @NotNull
     @Override
     protected <E extends Long> AbstractEntityServiceTest.TestSequenceIdModel convertDtoToEntity(
-        @NotNull final E entity, Optional<TestSequenceIdModel> currentEntityOpt) {
+        final E entity, Optional<TestSequenceIdModel> currentEntityOpt) {
       final var model = new TestSequenceIdModel(entity);
       model.setId(entity);
 
@@ -641,7 +639,7 @@ class AbstractEntityServiceTest {
 
     // Make convertFieldValue accessible for testing
     @Override
-    public Object convertFieldValue(@NotNull Class<?> targetType, @Nullable Object value) {
+    public Object convertFieldValue(Class<?> targetType, @Nullable Object value) {
       return super.convertFieldValue(targetType, value);
     }
   }

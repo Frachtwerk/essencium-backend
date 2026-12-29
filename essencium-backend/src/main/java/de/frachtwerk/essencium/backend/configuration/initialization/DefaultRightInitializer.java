@@ -135,10 +135,11 @@ public class DefaultRightInitializer implements DataInitializer {
 
   private void updateExistingRights(Set<Right> allRights, Map<String, Right> existingRights) {
     allRights.stream()
-        .filter(right -> existingRights.containsKey(right.getAuthority()))
-        .filter(r ->
-            !Objects.equals(
-                r.getDescription(), existingRights.get(r.getAuthority()).getDescription()))
+        .filter(right -> {
+          Right existingRight = existingRights.get(right.getAuthority());
+          return existingRight != null
+              && !Objects.equals(right.getDescription(), existingRight.getDescription());
+        })
         .forEach(right -> {
           log.info("Updating right [{}]", right.getAuthority());
           rightService.save(right);

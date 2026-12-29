@@ -22,7 +22,6 @@ package de.frachtwerk.essencium.backend.controller.advice;
 import de.frachtwerk.essencium.backend.controller.access.AccessAwareJsonFilter;
 import de.frachtwerk.essencium.backend.model.dto.EssenciumUserDetails;
 import de.frachtwerk.essencium.backend.util.EssenciumUserUtil;
-import jakarta.annotation.Nonnull;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;
@@ -42,28 +41,27 @@ public class AccessAwareJsonViewAdvice implements ResponseBodyAdvice<Object> {
 
   @Override
   public boolean supports(
-      @Nonnull MethodParameter returnType,
-      @Nonnull Class<? extends HttpMessageConverter<?>> converterType) {
+      MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
     return JacksonJsonHttpMessageConverter.class.isAssignableFrom(converterType);
   }
 
   @Override
-  public Object beforeBodyWrite(
-      Object body,
-      @Nonnull MethodParameter returnType,
-      @Nonnull MediaType selectedContentType,
-      @Nonnull Class<? extends HttpMessageConverter<?>> selectedConverterType,
-      @Nonnull ServerHttpRequest request,
-      @Nonnull ServerHttpResponse response) {
+  public @Nullable Object beforeBodyWrite(
+      @Nullable Object body,
+      MethodParameter returnType,
+      MediaType selectedContentType,
+      Class<? extends HttpMessageConverter<?>> selectedConverterType,
+      ServerHttpRequest request,
+      ServerHttpResponse response) {
     return body;
   }
 
   @Override
   public @Nullable Map<String, Object> determineWriteHints(
       @Nullable Object body,
-      @Nonnull MethodParameter returnType,
-      @Nonnull MediaType selectedContentType,
-      @Nonnull Class<? extends HttpMessageConverter<?>> selectedConverterType) {
+      MethodParameter returnType,
+      MediaType selectedContentType,
+      Class<? extends HttpMessageConverter<?>> selectedConverterType) {
     if (body == null) {
       return null;
     }
@@ -82,7 +80,7 @@ public class AccessAwareJsonViewAdvice implements ResponseBodyAdvice<Object> {
     return Map.of(FilterProvider.class.getName(), filters);
   }
 
-  private EssenciumUserDetails<?> currentPrincipal() {
+  private @Nullable EssenciumUserDetails<?> currentPrincipal() {
     return EssenciumUserUtil.getUserDetailsFromAuthentication().orElse(null);
   }
 }

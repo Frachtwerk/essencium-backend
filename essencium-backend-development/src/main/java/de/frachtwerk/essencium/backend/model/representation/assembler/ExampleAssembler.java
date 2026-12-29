@@ -21,14 +21,13 @@ package de.frachtwerk.essencium.backend.model.representation.assembler;
 
 import de.frachtwerk.essencium.backend.model.ExampleEntity;
 import de.frachtwerk.essencium.backend.model.representation.ExampleRepresentation;
-import lombok.NonNull;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ExampleAssembler
     extends AbstractRepresentationAssembler<ExampleEntity, ExampleRepresentation> {
   @Override
-  public @NonNull ExampleRepresentation toModel(@NonNull ExampleEntity entity) {
+  public ExampleRepresentation toModel(ExampleEntity entity) {
     return ExampleRepresentation.builder().id(entity.getId()).content(entity.getContent()).build();
   }
 }

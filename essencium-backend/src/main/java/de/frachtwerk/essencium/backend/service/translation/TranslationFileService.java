@@ -24,7 +24,6 @@ import static java.util.Objects.requireNonNull;
 import de.frachtwerk.essencium.backend.model.TranslationFileType;
 import de.frachtwerk.essencium.backend.model.exception.TranslationFileException;
 import de.frachtwerk.essencium.backend.util.StringUtils;
-import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,12 +59,12 @@ public class TranslationFileService {
 
   @Autowired
   public TranslationFileService(
-      @NotNull final JsonTranslationFileCreator jsonTranslationFileCreator,
-      @NotNull final ResourceBundleTranslationFileCreator resourceBundleTranslationFileCreator,
-      @NotNull final XliffTranslationFileGenerator xliffTranslationFileGenerator,
-      @NotNull final ResourceBundleParser resourceBundleParser,
-      @NotNull final XliffParser xliffParser,
-      @NotNull final TranslationService translationService) {
+      final JsonTranslationFileCreator jsonTranslationFileCreator,
+      final ResourceBundleTranslationFileCreator resourceBundleTranslationFileCreator,
+      final XliffTranslationFileGenerator xliffTranslationFileGenerator,
+      final ResourceBundleParser resourceBundleParser,
+      final XliffParser xliffParser,
+      final TranslationService translationService) {
     this.jsonTranslationFileCreator = jsonTranslationFileCreator;
     this.resourceBundleTranslationFileCreator = resourceBundleTranslationFileCreator;
     this.xliffTranslationFileGenerator = xliffTranslationFileGenerator;
@@ -75,8 +74,7 @@ public class TranslationFileService {
   }
 
   @CacheEvict(value = TRANSLATION_FILE_CACHE, allEntries = true)
-  public void updateTranslations(
-      @NotNull final MultipartFile multipartFile, @NotNull final Locale targetLocale) {
+  public void updateTranslations(final MultipartFile multipartFile, final Locale targetLocale) {
     final TranslationFileType fileType;
     try {
       fileType =
@@ -101,9 +99,8 @@ public class TranslationFileService {
     }
   }
 
-  @NotNull
   public ResponseEntity<Resource> getTranslationFile(
-      @NotNull final Locale locale, final boolean cache, @NotNull final TranslationFileType type) {
+      final Locale locale, final boolean cache, final TranslationFileType type) {
     return switch (type) {
       case JSON -> getJsonTranslationFile(locale, cache);
       case PROPERTIES, RESOURCEBUNDLE -> getResourceBundleTranslationFile(locale, cache);
@@ -112,9 +109,8 @@ public class TranslationFileService {
     };
   }
 
-  @NotNull
   public ResponseEntity<Resource> getTranslationFile(
-      final boolean cache, @NotNull final TranslationFileType type) {
+      final boolean cache, final TranslationFileType type) {
     return switch (type) {
       case JSON -> getJsonTranslationFile(cache);
       case PROPERTIES, RESOURCEBUNDLE -> getResourceBundleTranslationFile(cache);
@@ -123,9 +119,7 @@ public class TranslationFileService {
     };
   }
 
-  @NotNull
-  public ResponseEntity<Resource> getJsonTranslationFile(
-      @NotNull final Locale locale, final boolean cache) {
+  public ResponseEntity<Resource> getJsonTranslationFile(final Locale locale, final boolean cache) {
     var translationFile = jsonTranslationFileCreator.createLocaleTranslationFile(locale, cache);
     final HttpHeaders headers = new HttpHeaders();
     headers.add(HttpHeaders.CONTENT_TYPE, JSON_MIME_TYPE);
@@ -135,7 +129,6 @@ public class TranslationFileService {
         .body(new ByteArrayResource(translationFile, locale.toString()));
   }
 
-  @NotNull
   public ResponseEntity<Resource> getJsonTranslationFile(final boolean cache) {
     var translationFile = jsonTranslationFileCreator.createGlobalTranslationFile(cache);
     final HttpHeaders headers = new HttpHeaders();
@@ -146,9 +139,8 @@ public class TranslationFileService {
         .body(new ByteArrayResource(translationFile));
   }
 
-  @NotNull
   public ResponseEntity<Resource> getResourceBundleTranslationFile(
-      @NotNull final Locale locale, final boolean cache) {
+      final Locale locale, final boolean cache) {
     var translationFile =
         resourceBundleTranslationFileCreator.createLocaleTranslationFile(locale, cache);
     final HttpHeaders headers = new HttpHeaders();
@@ -160,7 +152,6 @@ public class TranslationFileService {
         .body(new ByteArrayResource(translationFile));
   }
 
-  @NotNull
   public ResponseEntity<Resource> getResourceBundleTranslationFile(final boolean cache) {
 
     var translationFile = resourceBundleTranslationFileCreator.createGlobalTranslationFile(cache);
@@ -173,9 +164,8 @@ public class TranslationFileService {
         .body(new ByteArrayResource(translationFile));
   }
 
-  @NotNull
   public ResponseEntity<Resource> getXliffTranslationFile(
-      @NotNull final Locale locale, final boolean cache) {
+      final Locale locale, final boolean cache) {
     var translationFile = xliffTranslationFileGenerator.createLocaleTranslationFile(locale, cache);
     final HttpHeaders headers = new HttpHeaders();
     headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + locale + ".xliff");
@@ -186,7 +176,6 @@ public class TranslationFileService {
         .body(new ByteArrayResource(translationFile));
   }
 
-  @NotNull
   public ResponseEntity<Resource> getXliffTranslationFile(final boolean cache) {
     var translationFile = xliffTranslationFileGenerator.createGlobalTranslationFile(cache);
     final HttpHeaders headers = new HttpHeaders();

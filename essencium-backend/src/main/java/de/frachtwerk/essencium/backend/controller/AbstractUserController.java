@@ -419,6 +419,8 @@ public abstract class AbstractUserController<
         userService.selfUpdate(service.getById(user.getId()), updateInformation));
   }
 
+  // the values may be null, but @Nullable would change the OpenAPI schema of the request body
+  @SuppressWarnings("NullAway")
   @PatchMapping("/me")
   @Operation(summary = "Update the currently logged-in user by passing individual fields")
   public REPRESENTATION updateMePartial(

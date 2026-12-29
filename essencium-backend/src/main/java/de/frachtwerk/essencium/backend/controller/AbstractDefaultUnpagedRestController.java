@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.controller;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseModel;
 import de.frachtwerk.essencium.backend.service.AbstractEntityService;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +34,6 @@ public abstract class AbstractDefaultUnpagedRestController<
   }
 
   @GetMapping
-  @NotNull
   public List<O> findAll() {
     return service.getAll();
   }

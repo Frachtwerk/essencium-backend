@@ -22,7 +22,6 @@ package de.frachtwerk.essencium.backend.test.integration.app.service;
 import de.frachtwerk.essencium.backend.service.AbstractEntityService;
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.Foreign;
 import de.frachtwerk.essencium.backend.test.integration.app.repository.ForeignTypeRepository;
-import jakarta.validation.constraints.NotNull;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -30,13 +29,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class ForeignService extends AbstractEntityService<Foreign, Long, Foreign> {
   @Autowired
-  public ForeignService(@NotNull ForeignTypeRepository repository) {
+  public ForeignService(ForeignTypeRepository repository) {
     super(repository);
   }
 
   @Override
-  protected <E extends Foreign> @NotNull Foreign convertDtoToEntity(
-      @NotNull E entity, Optional<Foreign> currentEntityOpt) {
+  protected <E extends Foreign> Foreign convertDtoToEntity(
+      E entity, Optional<Foreign> currentEntityOpt) {
     final Foreign nat = new Foreign(entity.getName());
     nat.setId(entity.getId());
     return nat;

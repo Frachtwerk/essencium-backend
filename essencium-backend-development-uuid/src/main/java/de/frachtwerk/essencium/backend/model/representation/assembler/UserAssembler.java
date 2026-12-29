@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.model.representation.assembler;
 
 import de.frachtwerk.essencium.backend.model.User;
 import de.frachtwerk.essencium.backend.model.representation.UserRepresentation;
-import lombok.NonNull;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +28,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class UserAssembler extends AbstractRepresentationAssembler<User, UserRepresentation> {
   @Override
-  public @NonNull UserRepresentation toModel(@NonNull User entity) {
+  public UserRepresentation toModel(User entity) {
     return UserRepresentation.builder()
         .id(entity.getId())
         .firstName(entity.getFirstName())

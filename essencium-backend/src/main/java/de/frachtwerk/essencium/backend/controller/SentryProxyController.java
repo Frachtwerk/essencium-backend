@@ -53,11 +53,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class SentryProxyController {
 
-  @NotNull private final FeedbackService feedbackService;
+  private final FeedbackService feedbackService;
 
   @Autowired
-  public SentryProxyController(
-      SentryProperties sentryProperties, @NotNull FeedbackService feedbackService) {
+  public SentryProxyController(SentryProperties sentryProperties, FeedbackService feedbackService) {
     this.feedbackService = feedbackService;
     if (!sentryProperties.isValid()) {
       log.warn(

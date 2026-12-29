@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.repository;
 
 import de.frachtwerk.essencium.backend.model.AbstractBaseUser;
 import de.frachtwerk.essencium.backend.model.Role;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Locale;
@@ -36,9 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
 public interface BaseUserRepository<USER extends AbstractBaseUser<ID>, ID extends Serializable>
     extends BaseRepository<USER, ID> {
 
-  Optional<USER> findByEmailIgnoreCase(@NotNull String email);
+  Optional<USER> findByEmailIgnoreCase(String email);
 
-  Optional<USER> findByPasswordResetToken(@NotNull String passwordResetToken);
+  Optional<USER> findByPasswordResetToken(String passwordResetToken);
 
   @Transactional
   @Modifying

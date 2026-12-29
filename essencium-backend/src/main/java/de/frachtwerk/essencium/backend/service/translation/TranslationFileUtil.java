@@ -20,7 +20,6 @@
 package de.frachtwerk.essencium.backend.service.translation;
 
 import de.frachtwerk.essencium.backend.model.Translation;
-import jakarta.validation.constraints.NotNull;
 import java.text.ParseException;
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,7 +34,6 @@ public class TranslationFileUtil {
   private static final Pattern LOCALE_FILENAME_REGEX =
       Pattern.compile("^.*-([a-z]{2}).properties$");
 
-  @NotNull
   public static Map<Locale, Collection<Translation>> groupByLocale(
       final Collection<Translation> translations) {
     final var groupedLocaleMap = new HashMap<Locale, Collection<Translation>>();

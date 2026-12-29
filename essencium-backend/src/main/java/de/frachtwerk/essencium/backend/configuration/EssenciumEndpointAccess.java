@@ -19,12 +19,13 @@
 
 package de.frachtwerk.essencium.backend.configuration;
 
-import jakarta.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.server.PathContainer;
@@ -187,7 +188,8 @@ public final class EssenciumEndpointAccess {
             || (normalized != null && normalized.equals(normalize(templateSegment)))
             || possibly;
       }
-      return pathPattern.matches(PathContainer.parsePath(SEPARATOR + templateSegment));
+      return Objects.requireNonNull(pathPattern)
+          .matches(PathContainer.parsePath(SEPARATOR + templateSegment));
     }
 
     /** removes the names of variables without regex, e.g. {@code {name}.json} to {@code {}.json} */

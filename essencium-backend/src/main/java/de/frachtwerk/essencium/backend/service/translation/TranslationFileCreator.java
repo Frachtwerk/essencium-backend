@@ -19,12 +19,11 @@
 
 package de.frachtwerk.essencium.backend.service.translation;
 
-import jakarta.validation.constraints.NotNull;
 import java.util.Locale;
 
 public interface TranslationFileCreator {
 
   byte[] createGlobalTranslationFile(final boolean cache);
 
-  byte[] createLocaleTranslationFile(@NotNull final Locale locale, final boolean cache);
+  byte[] createLocaleTranslationFile(final Locale locale, final boolean cache);
 }

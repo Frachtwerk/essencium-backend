@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.controller.access;
 
 import de.frachtwerk.essencium.backend.model.dto.EssenciumUserDetails;
 import de.frachtwerk.essencium.backend.model.exception.InvalidInputException;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -35,6 +34,7 @@ import net.kaczmarzyk.spring.data.jpa.web.annotation.Join;
 import net.kaczmarzyk.spring.data.jpa.web.annotation.MissingPathVarPolicy;
 import net.kaczmarzyk.spring.data.jpa.web.annotation.OnTypeMismatch;
 import net.kaczmarzyk.spring.data.jpa.web.annotation.Spec;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.config.EmbeddedValueResolver;
 import org.springframework.data.jpa.domain.Specification;
@@ -52,7 +52,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
       throws NoSuchFieldException, IllegalAccessException {
     addJoins(ownershipSpec.joins());
 
-    String value =
+    @Nullable String value =
         getValue(
             ownershipSpec.constVal(),
             ownershipSpec.userAttribute(),
@@ -68,7 +68,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
         .forEach(specs::add);
   }
 
-  private String getValue(
+  private @Nullable String getValue(
       final String[] constVal, final String userAttribute, AUTHUSER AUTHUSER, boolean valueInSpEL)
       throws NoSuchFieldException, IllegalAccessException {
     if (constVal.length == 0) {
@@ -83,7 +83,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
     }
   }
 
-  private String evaluateRawSpELValue(String rawSpELValue) {
+  private @Nullable String evaluateRawSpELValue(String rawSpELValue) {
     try {
       return embeddedValueResolver.resolveStringValue(rawSpELValue);
     } catch (BeansException | ParseException e) {
@@ -91,8 +91,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
     }
   }
 
-  private static Field getField(@NotNull final Object obj, @NotNull String fieldName)
-      throws NoSuchFieldException {
+  private static Field getField(final Object obj, String fieldName) throws NoSuchFieldException {
     // Mapping von "username" auf "email"
     if ("email".equals(fieldName)) {
       fieldName = "username";
@@ -110,7 +109,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
 
   @SuppressWarnings("rawtypes")
   private static Spec createSpecAnnotation(
-      final Class<? extends Specification> spec, String value, String path) {
+      final Class<? extends Specification> spec, @Nullable String value, String path) {
     return new Spec() {
       @Override
       public Class<? extends Annotation> annotationType() {
@@ -148,6 +147,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
       }
 
       @Override
+      @SuppressWarnings("NullAway") // a SpEL expression may evaluate to null
       public String[] constVal() {
         return new String[] {value};
       }
@@ -179,7 +179,7 @@ public class SimpleSpecFactory<AUTHUSER extends EssenciumUserDetails<ID>, ID ext
 
       @Override
       public MissingPathVarPolicy missingPathVarPolicy() {
-        return null;
+        return MissingPathVarPolicy.EXCEPTION;
       }
 
       @Override

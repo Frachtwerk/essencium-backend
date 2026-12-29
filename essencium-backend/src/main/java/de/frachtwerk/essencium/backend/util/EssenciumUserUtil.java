@@ -21,7 +21,6 @@ package de.frachtwerk.essencium.backend.util;
 
 import de.frachtwerk.essencium.backend.model.dto.EssenciumUserDetails;
 import de.frachtwerk.essencium.backend.model.exception.NotAllowedException;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -30,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -77,7 +77,7 @@ public class EssenciumUserUtil {
 
   @Deprecated(since = "Use hasOneOfRoles or hasAllRoles instead")
   public static <ID extends Serializable> boolean hasRole(
-      EssenciumUserDetails<ID> userDetails, String role) {
+      @Nullable EssenciumUserDetails<ID> userDetails, @Nullable String role) {
     if (Objects.isNull(userDetails) || Objects.isNull(role)) {
       return false;
     }
@@ -87,7 +87,7 @@ public class EssenciumUserUtil {
   }
 
   public static <ID extends Serializable> boolean hasAllRoles(
-      EssenciumUserDetails<ID> userDetails, String... roles) {
+      @Nullable EssenciumUserDetails<ID> userDetails, String @Nullable ... roles) {
     if (Objects.isNull(userDetails) || Objects.isNull(roles)) {
       return false;
     }
@@ -100,7 +100,7 @@ public class EssenciumUserUtil {
   }
 
   public static <ID extends Serializable> boolean hasOneOfRoles(
-      EssenciumUserDetails<ID> userDetails, String... roles) {
+      @Nullable EssenciumUserDetails<ID> userDetails, String @Nullable ... roles) {
     if (Objects.isNull(userDetails) || Objects.isNull(roles)) {
       return false;
     }
@@ -113,7 +113,7 @@ public class EssenciumUserUtil {
   }
 
   public static <ID extends Serializable> boolean hasRight(
-      EssenciumUserDetails<ID> userDetails, String right) {
+      @Nullable EssenciumUserDetails<ID> userDetails, @Nullable String right) {
     if (Objects.isNull(userDetails) || Objects.isNull(right)) {
       return false;
     }
@@ -122,7 +122,7 @@ public class EssenciumUserUtil {
         .anyMatch(s -> Objects.equals(s, right));
   }
 
-  public static @NotNull Locale getUserLocale() {
+  public static Locale getUserLocale() {
     Optional<EssenciumUserDetails<Serializable>> userDetailsFromAuthentication =
         getUserDetailsFromAuthentication();
     return userDetailsFromAuthentication

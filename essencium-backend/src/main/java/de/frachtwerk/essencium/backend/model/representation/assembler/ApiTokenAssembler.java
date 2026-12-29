@@ -27,7 +27,6 @@ import de.frachtwerk.essencium.backend.model.representation.ApiTokenRepresentati
 import de.frachtwerk.essencium.backend.model.representation.BasicRepresentation;
 import de.frachtwerk.essencium.backend.service.AbstractUserService;
 import java.io.Serializable;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -47,7 +46,7 @@ public class ApiTokenAssembler
       userService;
 
   @Override
-  public @NonNull ApiTokenRepresentation toModel(@NonNull ApiToken entity) {
+  public ApiTokenRepresentation toModel(ApiToken entity) {
     return ApiTokenRepresentation.builder()
         .id(entity.getId())
         .createdAt(entity.getCreatedAt())

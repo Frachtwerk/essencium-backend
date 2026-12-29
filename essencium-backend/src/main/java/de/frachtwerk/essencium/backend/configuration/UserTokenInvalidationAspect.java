@@ -25,8 +25,6 @@ import de.frachtwerk.essencium.backend.model.ApiTokenStatus;
 import de.frachtwerk.essencium.backend.model.Right;
 import de.frachtwerk.essencium.backend.model.Role;
 import de.frachtwerk.essencium.backend.service.TokenInvalidationService;
-import jakarta.annotation.Nullable;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +35,7 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Aspect
@@ -45,7 +44,7 @@ import org.springframework.stereotype.Component;
 public class UserTokenInvalidationAspect {
   private final TokenInvalidationService tokenInvalidationService;
 
-  public UserTokenInvalidationAspect(@NotNull TokenInvalidationService tokenInvalidationService) {
+  public UserTokenInvalidationAspect(TokenInvalidationService tokenInvalidationService) {
     this.tokenInvalidationService = tokenInvalidationService;
     log.info("UserTokenInvalidationAspect created");
   }

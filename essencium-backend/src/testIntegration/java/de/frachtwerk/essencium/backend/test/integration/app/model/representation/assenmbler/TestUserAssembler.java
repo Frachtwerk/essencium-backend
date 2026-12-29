@@ -21,13 +21,12 @@ package de.frachtwerk.essencium.backend.test.integration.app.model.representatio
 
 import de.frachtwerk.essencium.backend.model.representation.assembler.AbstractRepresentationAssembler;
 import de.frachtwerk.essencium.backend.test.integration.app.model.entity.TestUser;
-import lombok.NonNull;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TestUserAssembler extends AbstractRepresentationAssembler<TestUser, TestUser> {
   @Override
-  public @NonNull TestUser toModel(@NonNull TestUser entity) {
+  public TestUser toModel(TestUser entity) {
     return entity;
   }
 }

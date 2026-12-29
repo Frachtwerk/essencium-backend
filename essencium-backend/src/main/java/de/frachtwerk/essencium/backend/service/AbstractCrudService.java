@@ -23,11 +23,11 @@ import de.frachtwerk.essencium.backend.model.AbstractBaseModel;
 import de.frachtwerk.essencium.backend.model.exception.ResourceNotFoundException;
 import de.frachtwerk.essencium.backend.model.exception.ResourceUpdateException;
 import de.frachtwerk.essencium.backend.repository.BaseRepository;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -45,7 +45,7 @@ public abstract class AbstractCrudService<
   protected final BaseRepository<T, ID> repository;
 
   @Autowired
-  protected AbstractCrudService(@NotNull final BaseRepository<T, ID> repository) {
+  protected AbstractCrudService(final BaseRepository<T, ID> repository) {
     this.repository = repository;
   }
 
@@ -63,7 +63,7 @@ public abstract class AbstractCrudService<
     return repository.count(spec);
   }
 
-  public final boolean existsById(@NotNull final ID id) {
+  public final boolean existsById(final ID id) {
     return repository.existsById(id);
   }
 
@@ -77,7 +77,6 @@ public abstract class AbstractCrudService<
    *
    * @return list of all entities of type T within the database
    */
-  @NotNull
   public final List<T> getAll() {
     final var allEntities = repository.findAll();
 
@@ -90,7 +89,6 @@ public abstract class AbstractCrudService<
    * @param specification specification describing filters to apply to the set of all entities
    * @return list of all entities matching the specification
    */
-  @NotNull
   public final List<T> getAllFiltered(Specification<T> specification) {
     final Specification<T> spec = specificationPreProcessing(specification);
     return getAllPostProcessing(repository.findAll(spec));
@@ -105,7 +103,6 @@ public abstract class AbstractCrudService<
    * @return list of all entities matching the specification with limitations and sorting according
    *     to the provided pageable request
    */
-  @NotNull
   public final Page<T> getAllFiltered(Specification<T> specification, Pageable pageable) {
     final Specification<T> spec = specificationPreProcessing(specification);
     final var processedPageable = getAllPreProcessing(pageable);
@@ -119,8 +116,7 @@ public abstract class AbstractCrudService<
    * @return page of elements with limitations and sorting according to the provided pageable
    *     request
    */
-  @NotNull
-  public final Page<T> getAll(@NotNull final Pageable pageable) {
+  public final Page<T> getAll(final Pageable pageable) {
     final var processedPageable = getAllPreProcessing(pageable);
 
     final var page = repository.findAll(processedPageable);
@@ -128,7 +124,6 @@ public abstract class AbstractCrudService<
     return getAllPostProcessing(page);
   }
 
-  @NotNull
   public final Optional<T> getOne(Specification<T> specification) {
     final Specification<T> spec = specificationPreProcessing(specification);
     return repository.findOne(spec).map(this::getByIdPostProcessing);
@@ -142,8 +137,7 @@ public abstract class AbstractCrudService<
    * @throws ResourceNotFoundException if an entity with the requested id is not present in the
    *     database
    */
-  @NotNull
-  public final T getById(@NotNull final ID id) {
+  public final T getById(final ID id) {
     final var processedId = getByIdPreProcessing(id);
 
     final var entity = repository.findById(processedId).orElseThrow(ResourceNotFoundException::new);
@@ -160,8 +154,7 @@ public abstract class AbstractCrudService<
    *     implemented by the inheriting class.
    * @return the saved entity as persisted in the database
    */
-  @NotNull
-  public final <E extends DTO> T create(@NotNull final E entity) {
+  public final <E extends DTO> T create(final E entity) {
     final var processedEntity = createPreProcessing(entity);
 
     final var saved = repository.save(processedEntity);
@@ -182,8 +175,7 @@ public abstract class AbstractCrudService<
    * @throws ResourceNotFoundException if an entity with the requested id is not present in the
    *     database
    */
-  @NotNull
-  public final <E extends DTO> T update(@NotNull final ID id, @NotNull final E entity) {
+  public final <E extends DTO> T update(final ID id, final E entity) {
     final var processedEntity = updatePreProcessing(id, entity);
 
     final var saved = repository.save(processedEntity);
@@ -203,8 +195,7 @@ public abstract class AbstractCrudService<
    * @throws ResourceUpdateException if the maps contains a field that can not be mapped to a field
    *     of the entity model class or this field can not be accessed.
    */
-  @NotNull
-  public final T patch(@NotNull final ID id, @NotNull final Map<String, Object> fieldUpdates) {
+  public final T patch(final ID id, final Map<String, @Nullable Object> fieldUpdates) {
     final var toUpdate = patchPreProcessing(id, fieldUpdates);
 
     final var saved = repository.save(toUpdate);
@@ -219,7 +210,7 @@ public abstract class AbstractCrudService<
    * @throws ResourceNotFoundException if an entity with the requested id is not present in the
    *     database
    */
-  public final void deleteById(@NotNull final ID id) {
+  public final void deleteById(final ID id) {
     deletePreProcessing(id);
     repository.deleteById(id);
     deletePostProcessing(id);
@@ -235,8 +226,7 @@ public abstract class AbstractCrudService<
    * @param allEntities list with all entities stored within the database
    * @return the list that shall be presented after the getAll call.
    */
-  @NotNull
-  protected abstract List<T> getAllPostProcessing(@NotNull final List<T> allEntities);
+  protected abstract List<T> getAllPostProcessing(final List<T> allEntities);
 
   /**
    * Pre-processing function that is called before a getAll request.
@@ -246,8 +236,7 @@ public abstract class AbstractCrudService<
    * @param pageable the pageable request passed to the getAll method.
    * @return a pageable object that shall be presented to the database repository
    */
-  @NotNull
-  protected abstract Pageable getAllPreProcessing(@NotNull final Pageable pageable);
+  protected abstract Pageable getAllPreProcessing(final Pageable pageable);
 
   /**
    * Post-processing function that is called after a getAll request.
@@ -257,8 +246,7 @@ public abstract class AbstractCrudService<
    * @param page the page that was returned by the database repository
    * @return the page that shall be presented after the getAll call.
    */
-  @NotNull
-  protected abstract Page<T> getAllPostProcessing(@NotNull final Page<T> page);
+  protected abstract Page<T> getAllPostProcessing(final Page<T> page);
 
   /**
    * Pre-processing function that is called before a getById request.
@@ -268,8 +256,7 @@ public abstract class AbstractCrudService<
    * @param id the id passed to the getById method.
    * @return an id that shall be presented to the database repository
    */
-  @NotNull
-  protected abstract ID getByIdPreProcessing(@NotNull final ID id);
+  protected abstract ID getByIdPreProcessing(final ID id);
 
   /**
    * Post-processing function that is called after a getById request.
@@ -279,8 +266,7 @@ public abstract class AbstractCrudService<
    * @param entity the entity that was returned by the database repository
    * @return the entity that shall be presented after the getById call.
    */
-  @NotNull
-  protected abstract T getByIdPostProcessing(@NotNull final T entity);
+  protected abstract T getByIdPostProcessing(final T entity);
 
   /**
    * Pre-processing function that is called before a create request.
@@ -290,8 +276,7 @@ public abstract class AbstractCrudService<
    * @param entity the entity representation passed to the create method.
    * @return an entity that shall be saved by the database repository
    */
-  @NotNull
-  protected abstract <E extends DTO> T createPreProcessing(@NotNull final E entity);
+  protected abstract <E extends DTO> T createPreProcessing(final E entity);
 
   /**
    * Post-processing function that is called after a create request.
@@ -301,8 +286,7 @@ public abstract class AbstractCrudService<
    * @param saved the entity that was saved by the database repository
    * @return the entity that shall be presented after the create call.
    */
-  @NotNull
-  protected abstract T createPostProcessing(@NotNull final T saved);
+  protected abstract T createPostProcessing(final T saved);
 
   /**
    * Pre-processing function that is called before an update request.
@@ -313,9 +297,7 @@ public abstract class AbstractCrudService<
    * @param entity the entity representation passed to the update method.
    * @return an entity that shall be saved by the database repository
    */
-  @NotNull
-  protected abstract <E extends DTO> T updatePreProcessing(
-      @NotNull final ID id, @NotNull final E entity);
+  protected abstract <E extends DTO> T updatePreProcessing(final ID id, final E entity);
 
   /**
    * Post-processing function that is called after an update request.
@@ -325,8 +307,7 @@ public abstract class AbstractCrudService<
    * @param saved the entity that was saved by the database repository
    * @return the entity that shall be presented after the update call.
    */
-  @NotNull
-  protected abstract T updatePostProcessing(@NotNull final T saved);
+  protected abstract T updatePostProcessing(final T saved);
 
   /**
    * Pre-processing function that is called before a patch request.
@@ -337,9 +318,8 @@ public abstract class AbstractCrudService<
    * @param fieldUpdates field map that shall be patched on the database entity
    * @return an entity that shall be saved by the database repository
    */
-  @NotNull
   protected abstract T patchPreProcessing(
-      @NotNull final ID id, @NotNull final Map<String, Object> fieldUpdates);
+      final ID id, final Map<String, @Nullable Object> fieldUpdates);
 
   /**
    * Post-processing function that is called after a patch request.
@@ -349,8 +329,7 @@ public abstract class AbstractCrudService<
    * @param saved the entity that was saved by the database repository
    * @return the entity that shall be presented after the patch call.
    */
-  @NotNull
-  protected abstract T patchPostProcessing(@NotNull final T saved);
+  protected abstract T patchPostProcessing(final T saved);
 
   /**
    * Pre-processing function that is called before a delete request.
@@ -359,7 +338,7 @@ public abstract class AbstractCrudService<
    *
    * @param id the id of the database entity to delete passed to the deleteById method.
    */
-  protected abstract void deletePreProcessing(@NotNull final ID id);
+  protected abstract void deletePreProcessing(final ID id);
 
-  protected abstract void deletePostProcessing(@NotNull final ID id);
+  protected abstract void deletePostProcessing(final ID id);
 }
