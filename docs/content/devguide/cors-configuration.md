@@ -7,9 +7,9 @@ The CORS (Cross-Origin Resource Sharing) configuration is essential for communic
 ## Important Requirements
 
 - **Credentials**: Must be enabled (`allow-credentials: true`), because:
-  - JWT Bearer Tokens are sent in the `Authorization` header
-  - Refresh Tokens are set as HttpOnly Cookies (see `/auth/token` and `/auth/renew`)
-  - Most endpoints require authenticated requests
+    - JWT Bearer Tokens are sent in the `Authorization` header
+    - Refresh Tokens are set as HttpOnly Cookies (see `/auth/token` and `/auth/renew`)
+    - Most endpoints require authenticated requests
 
 - **Wildcards with Credentials**: The CORS specification forbids `Access-Control-Allow-Origin: *` with `Access-Control-Allow-Credentials: true`. However, Spring provides `allowedOriginPatterns`, which enables wildcards through **dynamic mirroring** of the requesting origin.
 
@@ -192,8 +192,8 @@ services:
 ## Best Practices
 
 1. **Development vs. Production**:
-   - **Development**: `allowed-origin-patterns: ["*"]` is acceptable
-   - **Production**: Use specific origins or narrow patterns
+    - **Development**: `allowed-origin-patterns: ["*"]` is acceptable
+    - **Production**: Use specific origins or narrow patterns
 
 2. **HTTPS in Production**: Use `https://` for all production origins
 
@@ -206,14 +206,14 @@ services:
 6. **Monitoring**: Log CORS configuration at startup (see CorsConfig.java)
 
 7. **Origin Patterns vs. Origins**:
-   - Use `allowed-origins` for known, fixed URLs
-   - Use `allowed-origin-patterns` for dynamic subdomains or development
-   - `allowed-origin-patterns` takes precedence when both are set
+    - Use `allowed-origins` for known, fixed URLs
+    - Use `allowed-origin-patterns` for dynamic subdomains or development
+    - `allowed-origin-patterns` takes precedence when both are set
 
 8. **Wildcard Security**:
-   - `allowed-origin-patterns: ["*"]` only in trusted environments
-   - Consider other security measures (API Keys, Rate Limiting)
-   - Prefer specific patterns like `https://*.example.com` over `*`
+    - `allowed-origin-patterns: ["*"]` only in trusted environments
+    - Consider other security measures (API Keys, Rate Limiting)
+    - Prefer specific patterns like `https://*.example.com` over `*`
 
 ## References
 

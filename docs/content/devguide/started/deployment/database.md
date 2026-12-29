@@ -62,9 +62,9 @@ pgAdmin is a popular open-source management tool for PostgreSQL.
 5. In the General tab, enter postgres as the name
 6. In the Connection tab, fill out the form with the following details:
 7. Host name/address: postgres
-   - Port: 5432
-   - Username: postgres
-   - Password: postgres
+    - Port: 5432
+    - Username: postgres
+    - Password: postgres
 
 Now, you should be connected to your PostgreSQL database through pgAdmin.
 

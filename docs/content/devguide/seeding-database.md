@@ -98,10 +98,10 @@ jdbc:postgresql://localhost:5432/postgres?user=postgres&password=postgres
 4. Right-click on Servers and select Create -> Server...
 5. In the General tab, enter postgres as the name
 6. In the Connection tab, fill out:
-   - Host name/address: postgres
-   - Port: 5432
-   - Username: postgres
-   - Password: postgres
+    - Host name/address: postgres
+    - Port: 5432
+    - Username: postgres
+    - Password: postgres
 
 #### Docker-Compose Configuration
 

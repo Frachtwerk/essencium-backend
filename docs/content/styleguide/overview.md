@@ -11,26 +11,26 @@ The Essencium Backend follows standard Java conventions and Spring Boot best pra
 - Use meaningful package names that reflect the functionality
 - Follow domain-driven design principles
 - Separate concerns into distinct packages:
-  - `controller` - REST controllers
-  - `service` - Business logic
-  - `repository` - Data access
-  - `model` - Domain entities
-  - `dto` - Data transfer objects
-  - `configuration` - Spring configuration
-  - `security` - Security-related classes
-  - `util` - Utility classes
+    - `controller` - REST controllers
+    - `service` - Business logic
+    - `repository` - Data access
+    - `model` - Domain entities
+    - `dto` - Data transfer objects
+    - `configuration` - Spring configuration
+    - `security` - Security-related classes
+    - `util` - Utility classes
 
 ### Class Naming
 
 - Use PascalCase for class names
 - Be descriptive and avoid abbreviations
 - Suffix classes appropriately:
-  - `*Controller` for REST controllers
-  - `*Service` for service classes
-  - `*Repository` for repositories
-  - `*Dto` for DTOs
-  - `*Representation` for API responses
-  - `*Configuration` for configuration classes
+    - `*Controller` for REST controllers
+    - `*Service` for service classes
+    - `*Repository` for repositories
+    - `*Dto` for DTOs
+    - `*Representation` for API responses
+    - `*Configuration` for configuration classes
 
 ## Lombok Usage
 

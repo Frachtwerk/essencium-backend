@@ -75,7 +75,7 @@ If your project already declares `annotationProcessorPaths` (e.g. for Lombok), a
 In addition, your IDE needs to be aware of the meta classes. For IntelliJ, perform the following steps.
 
 1. Enable annotation processing
-   - `File -> Settings -> Build, Execution, Deployment -> Annotation Processors -> Enable annotation processing`
-   - Select _Obtain processors from project classpath_ or let IntelliJ import the processor path from Maven
+    - `File -> Settings -> Build, Execution, Deployment -> Annotation Processors -> Enable annotation processing`
+    - Select _Obtain processors from project classpath_ or let IntelliJ import the processor path from Maven
 1. Add the _generated sources_ root to your classpath
-   - Right click `target -> generated-sources` folder and `Mark directory as -> Sources root`
+    - Right click `target -> generated-sources` folder and `Mark directory as -> Sources root`
