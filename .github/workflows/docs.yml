@@ -54,53 +54,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup Python
+        uses: actions/setup-python@v6
         with:
-          node-version: '20'
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 10.30.2
-
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-        working-directory: docs
-
-      - name: Lint documentation
-        run: pnpm lint
-        working-directory: docs
-
-      - name: Check formatting
-        run: pnpm format:check
+        run: pip install --only-binary ':all:' --require-hashes -r requirements.txt
         working-directory: docs
 
       - name: Build documentation
-        run: pnpm build
+        run: zensical build --clean --strict
         working-directory: docs
-        env:
-          # Next.js needs this for static export
-          NODE_ENV: production
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
           name: docs-build
-          path: docs/out
+          path: docs/site
           retention-days: 1
 
   # Deployment job for main/master branch only
