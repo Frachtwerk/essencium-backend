@@ -4,7 +4,7 @@ The library itself ships no `application*.yaml` and defines no profiles. The pro
 
 | Profile        | Content                                                                                                                                                  |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `development`  | Debug logging, Swagger UI and API docs enabled, H2 console, stack traces in error responses, mail via [Ethereal](https://ethereal.email)                |
+| `development`  | Debug logging, Swagger UI and API docs enabled, H2 console, stack traces in error responses, mail to Mailpit on `localhost:1025`, see [Local PostgreSQL with Docker](../deployment/database.md) |
 | `h2`           | In-memory H2 database, schema from `ddl-auto: update`                                                                                                    |
 | `postgres`     | PostgreSQL on `localhost:5432/essencium`, `ddl-auto: validate`, Flyway migrations from `classpath:migrations`                                            |
 | `mssql`        | Microsoft SQL Server datasource (the development application does not include the driver)                                                               |

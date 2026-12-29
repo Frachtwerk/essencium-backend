@@ -55,7 +55,7 @@ If no role holds all basic application rights, they are added to the role `ADMIN
 
 ## Local PostgreSQL with Docker
 
-`docker/database/docker-compose.yml` starts PostgreSQL on port 5432 (user and password `postgres`) and pgAdmin on <http://localhost:5050> (login `admin@admin.de` / `admin`):
+`docker/database/docker-compose.yml` starts PostgreSQL on port 5432 (user and password `postgres`) pgAdmin on <http://localhost:5050> (login `admin@admin.de` / `admin`) and Mailpit (SMTP `localhost:1025`, web UI <http://localhost:8025>), which receives the mails of the `development` profile:
 
 ```bash
 cd docker/database

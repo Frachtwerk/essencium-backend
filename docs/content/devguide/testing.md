@@ -5,10 +5,10 @@
 | Module                          | Directory                  | Runner              | Content                                                                                                                 |
 | ------------------------------- | -------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `essencium-backend`             | `src/test/java`            | Surefire (`test`)   | Unit tests with JUnit Jupiter, Mockito and AssertJ                                                                            |
-| `essencium-backend`             | `src/testIntegration/java` | Failsafe (`verify`) | Integration tests against `IntegrationTestApplication`, with PostgreSQL (Testcontainers), embedded LDAP and WireMock |
+| `essencium-backend`             | `src/testIntegration/java` | Failsafe (`verify`) | Integration tests against `IntegrationTestApplication`, with PostgreSQL and Mailpit (Testcontainers), embedded LDAP and WireMock |
 | `essencium-backend-development` | `src/test/java`            | Surefire (`test`)   | Tests of the example application, mostly `@SpringBootTest` against the started application                                                         |
 
-Failsafe only picks up classes below the package `de.frachtwerk.essencium.backend.test.integration`. Integration tests extend `AbstractEssenciumIntegrationTest`, which starts the PostgreSQL container and activates the profile `test_postgresql`; Docker must be running.
+Failsafe only picks up classes below the package `de.frachtwerk.essencium.backend.test.integration`. Integration tests extend `AbstractEssenciumIntegrationTest`, which starts the PostgreSQL and Mailpit containers, points `spring.datasource.*` and `mail.host`/`mail.port` at them and activates the profile `test_postgresql`; Docker must be running. Received mails can be checked with the `MailpitClient` from `mailpit()`.
 
 ## Running tests
 
