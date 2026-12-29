@@ -10,7 +10,7 @@ Requires Python 3.10 or newer.
 ```bash
 cd <repo>/docs
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install --only-binary :all: --require-hashes -r requirements.txt
 .venv/bin/zensical serve
 ```
 
@@ -37,4 +37,14 @@ The site is written to `site/`. `--strict` fails on warnings such as broken link
 ## Deployment
 
 `.github/workflows/docs.yml` builds the documentation for pull requests and deploys it to GitHub Pages
-on pushes to `main`. Dependabot keeps the pinned versions in `requirements.txt` up to date.
+on pushes to `main`.
+
+## Dependencies
+
+`requirements.in` lists the direct dependency, `requirements.txt` pins all packages with hashes.
+Dependabot updates both. To update manually:
+
+```bash
+pip install pip-tools
+pip-compile --generate-hashes --strip-extras --no-header requirements.in
+```
