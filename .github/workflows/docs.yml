@@ -62,7 +62,7 @@ jobs:
           cache-dependency-path: docs/requirements.txt
 
       - name: Install dependencies
-        run: pip install --only-binary :all: --require-hashes -r requirements.txt
+        run: pip install --only-binary ':all:' --require-hashes -r requirements.txt
         working-directory: docs
 
       - name: Build documentation
