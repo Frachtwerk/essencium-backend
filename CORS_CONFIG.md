@@ -103,5 +103,5 @@ app:
 | Production  | `allowed-origins: ["https://app.example.com"]`          |
 | Multi-Tenant| `allowed-origin-patterns: ["https://*.example.com"]`    |
 
-Vollständige Dokumentation: [CORS Configuration Guide](docs/pages/devguide/cors-configuration.mdx)
+Vollständige Dokumentation: [CORS Configuration Guide](docs/content/devguide/cors-configuration.md)
 

@@ -1,0 +1,158 @@
+# Essencium documentation, built with Zensical (https://zensical.org)
+# Preview: zensical serve   Build: zensical build --clean (output in site/)
+
+[project]
+site_name = "Essencium Docs"
+site_description = "Documentation for the Essencium Spring Boot library"
+site_url = "https://frachtwerk.github.io/essencium-backend/"
+repo_url = "https://github.com/Frachtwerk/essencium-backend"
+repo_name = "Frachtwerk/essencium-backend"
+edit_uri = "edit/main/docs/content/"
+docs_dir = "content"
+copyright = "Copyright &copy; Frachtwerk GmbH"
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "Getting Started" = "getting-started.md" },
+  { "Architecture" = [
+    "architecture/index.md",
+    { "Structure" = "architecture/structure.md" },
+    { "Dependencies" = "architecture/dependencies.md" },
+    { "Components" = [
+      "architecture/components/index.md",
+      { "Security" = "architecture/components/security.md" },
+      { "Controller" = "architecture/components/controller.md" },
+      { "Model" = "architecture/components/model.md" },
+      { "User Management" = "architecture/components/user.md" },
+      { "Role Management" = "architecture/components/role.md" },
+      { "Right Management" = "architecture/components/right.md" },
+      { "Translations" = "architecture/components/translation.md" },
+      { "Access" = "architecture/components/access.md" },
+      { "Initialization" = "architecture/components/initialization.md" },
+      { "Specification" = "architecture/components/specification.md" },
+      { "Testing" = "architecture/components/testing.md" },
+      { "Swagger-UI" = "architecture/components/swagger.md" },
+      { "Postman-Collection" = "architecture/components/postman.md" },
+    ] },
+  ] },
+  { "Development Guide" = [
+    "devguide/index.md",
+    { "Getting Started" = [
+      "devguide/started/index.md",
+      { "Configuration" = [
+        "devguide/started/configuration/index.md",
+        { "Profiles" = "devguide/started/configuration/profiles.md" },
+        { "Pom" = "devguide/started/configuration/pom.md" },
+        { "Environment" = "devguide/started/configuration/environment.md" },
+        { "Variables" = "devguide/started/configuration/variables.md" },
+        { "Database" = "devguide/started/configuration/database.md" },
+      ] },
+      { "User Models" = [
+        "devguide/started/user/index.md",
+        { "Own User" = "devguide/started/user/ownuser.md" },
+      ] },
+      { "Implementations" = "devguide/started/implementations.md" },
+      { "Features" = [
+        "devguide/started/features/index.md",
+        { "Swagger UI" = "devguide/started/features/swagger.md" },
+        { "LDAP" = "devguide/started/features/ldap.md" },
+        { "Sentry" = "devguide/started/features/sentry.md" },
+        { "API Token IP Whitelist" = "devguide/started/features/api-token-ip-whitelist.md" },
+      ] },
+      { "Deployment" = [
+        "devguide/started/deployment/index.md",
+        { "Database" = "devguide/started/deployment/database.md" },
+        { "Essencium-Dev" = "devguide/started/deployment/development.md" },
+      ] },
+    ] },
+    { "Setup" = "devguide/setup.md" },
+    { "Authentication" = "devguide/authentication.md" },
+    { "Dependencies" = "devguide/dependencies.md" },
+    { "Testing" = "devguide/testing.md" },
+    { "Example Project" = [
+      "devguide/example/index.md",
+      { "Controller" = "devguide/example/controller.md" },
+      { "User" = "devguide/example/user.md" },
+      { "Model" = "devguide/example/model.md" },
+      { "Repository" = "devguide/example/repository.md" },
+      { "Service" = "devguide/example/service.md" },
+      { "Assembler" = "devguide/example/assembler.md" },
+    ] },
+    { "Database Setup" = "devguide/seeding-database.md" },
+    { "Creating Components" = "devguide/new-component.md" },
+    { "Creating Endpoints" = "devguide/new-page.md" },
+    { "Types & DTOs" = "devguide/types.md" },
+    { "Package Structure" = "devguide/packageResponsibilities.md" },
+    { "Code Style" = "devguide/codestyle-and-linting.md" },
+    { "Commits" = "devguide/commits.md" },
+    { "Pull Requests" = "devguide/pull-requests.md" },
+    { "Releases & Deployment" = "devguide/releases.md" },
+    { "CORS Configuration" = "devguide/cors-configuration.md" },
+  ] },
+  { "Maintainer Guide" = [
+    "maintainerguide/index.md",
+    { "Release Process" = "maintainerguide/release-process.md" },
+  ] },
+  { "Style Guide" = [
+    "styleguide/index.md",
+    { "Overview" = "styleguide/overview.md" },
+    { "Coding Conventions" = "styleguide/styling-conventions.md" },
+    { "OpenAPI Annotations" = "styleguide/openapi.md" },
+  ] },
+  { "Migration Guide" = "migrationguide.md" },
+  { "Contribution" = [
+    "contribution/index.md",
+    { "How to Contribute" = "contribution/contribute.md" },
+    { "Opening a pull request" = "contribution/pullrequest.md" },
+    { "Code of Conduct" = "contribution/codeconduct.md" },
+  ] },
+  { "FAQ" = [
+    "faq/index.md",
+    { "References" = "faq/references.md" },
+  ] },
+  { "Migration ↗" = "https://github.com/Frachtwerk/essencium-backend/blob/main/MIGRATION.md" },
+  { "Changelog ↗" = "https://github.com/Frachtwerk/essencium-backend/blob/main/CHANGELOG.md" },
+  { "Contact ↗" = "https://frachtwerk.de/kontakt" },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/logotype_400x100px.svg"
+favicon = "assets/favicon.ico"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true

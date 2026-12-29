@@ -33,7 +33,7 @@ Bean Validation forbids constraints such as `@NotNull` on parameters of methods 
 
 ### Access rules: `EssenciumEndpointAccess` and `EndpointAccessCustomizer`
 
-The access rules (protected, public, optional authentication) moved from static matchers in `WebSecurityConfig` into the bean `EssenciumEndpointAccess`. Applications extend or override them with `EndpointAccessCustomizer` beans, see [Security](docs/pages/architecture/components/security.mdx#customizing-the-access-rules). With the default rules and no servlet path, runtime behavior is unchanged, except for the points below.
+The access rules (protected, public, optional authentication) moved from static matchers in `WebSecurityConfig` into the bean `EssenciumEndpointAccess`. Applications extend or override them with `EndpointAccessCustomizer` beans, see [Security](docs/content/architecture/components/security.md#customizing-the-access-rules). With the default rules and no servlet path, runtime behavior is unchanged, except for the points below.
 
 **Action required:**
 

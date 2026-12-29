@@ -1,39 +1,40 @@
-# Documentation using Nextra
+# Essencium documentation
 
-## Local Development
+The documentation is built with [Zensical](https://zensical.org). Pages are Markdown files in
+`content/`, the navigation and theme are configured in `zensical.toml`.
 
-To run the documentation locally, run:
+## Local development
+
+Requires Python 3.10 or newer.
 
 ```bash
-    curl https://get.volta.sh | bash # or install a node version manager (nvm) of you choice
-    cd <repo>/docs
-    pnpm install
-    pnpm dev
+cd <repo>/docs
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/zensical serve
 ```
 
-Then open **http://localhost:3000/essencium-backend** in your browser. The `/essencium-backend` suffix is required because of `basePath` in `next.config.mjs`.
+Then open http://localhost:8000/essencium-backend/. Changes are picked up automatically.
+
+## Writing pages
+
+- Add the page to `nav` in `zensical.toml`, otherwise it does not appear in the navigation.
+  A section page is the `index.md` of its folder.
+- Link to other pages with relative paths to the Markdown file, e.g. `[Security](../components/security.md)`.
+  The build reports links to pages that do not exist.
+- Images go to `content/assets/images/`.
+- Notes and warnings: [admonitions](https://zensical.org/docs/authoring/admonitions/) (`!!! info`, `!!! warning`).
+- Cards: [grids](https://zensical.org/docs/authoring/grids/) (`<div class="grid cards" markdown>`).
 
 ## Building
 
-To build the documentation for production:
-
 ```bash
-    cd <repo>/docs
-    pnpm build
+.venv/bin/zensical build --clean --strict
 ```
 
-This creates a static export in the `out/` directory.
-
-To preview the export locally under the GitHub Pages base path:
-
-```bash
-    pnpm start
-```
-
-The docs are then available at http://localhost:3000/essencium-backend/ (port configurable via `PORT`).
+The site is written to `site/`. `--strict` fails on warnings such as broken links, as in CI.
 
 ## Deployment
 
-The documentation is automatically built and deployed to GitHub Pages via GitHub Actions when changes are pushed to the `main` or `master` branch.
-
-For detailed deployment instructions and configuration, see [DEPLOYMENT.md](./DEPLOYMENT.md).
+`.github/workflows/docs.yml` builds the documentation for pull requests and deploys it to GitHub Pages
+on pushes to `main`. Dependabot keeps the pinned versions in `requirements.txt` up to date.

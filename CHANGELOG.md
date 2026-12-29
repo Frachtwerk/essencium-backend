@@ -4,6 +4,8 @@
 
 ### 🌟 Features
 
+- The documentation is built with [Zensical](https://zensical.org) instead of Nextra. Pages are Markdown files in `docs/content`, see `docs/README.md`.
+
 ### 🐞 Bug Fixes
 
 ### 🔨 Dependency Upgrades
@@ -12,7 +14,7 @@
 
 ### 🌟 Features
 
-- Applications can extend or override the default access rules (protected, public and optionally authenticated endpoints) by registering `EndpointAccessCustomizer` beans, e.g. to protect endpoints outside `/v1/**`. Security configuration and OpenAPI documentation both use the customized rules. A rule for `GET` also applies to `HEAD`, removing a default rule fails if it does not exist, and all rules, including the defaults, are relative to a configured servlet path (`spring.mvc.servlet.path`). See the [security docs](docs/pages/architecture/components/security.mdx#customizing-the-access-rules).
+- Applications can extend or override the default access rules (protected, public and optionally authenticated endpoints) by registering `EndpointAccessCustomizer` beans, e.g. to protect endpoints outside `/v1/**`. Security configuration and OpenAPI documentation both use the customized rules. A rule for `GET` also applies to `HEAD`, removing a default rule fails if it does not exist, and all rules, including the defaults, are relative to a configured servlet path (`spring.mvc.servlet.path`). See the [security docs](docs/content/architecture/components/security.md#customizing-the-access-rules).
 
 ### 🐞 Bug Fixes
 
