@@ -45,24 +45,23 @@ springdoc:
     enabled: true
 
 mail:
-  # See https://ethereal.email
-  host: smtp.ethereal.email
-  port: 587
-  username: pearlie.schamberger@ethereal.email
-  password: 7bpJQwH8GsAtZTAxdt
+  # Mailpit, see docker/database/docker-compose.yml. Web UI: http://localhost:8025
+  host: localhost
+  port: 1025
+  username: noreply@essencium.dev
+  password: secret
 
   branding:
     url: http://localhost:8098/
 
   default-sender:
-    address: pearlie.schamberger@ethereal.email
+    address: noreply@essencium.dev
   # debug-receiver: #possible debug-receiver
-  #   address: pearlie.schamberger@ethereal.email
   #   active: true
   contact-mail:
     subject-prefix-key: mail.contact.subject.prefix
     recipients:
-      - pearlie.schamberger@ethereal.email
+      - noreply@essencium.dev
     template: ContactMessage.ftl
     locale: de
 

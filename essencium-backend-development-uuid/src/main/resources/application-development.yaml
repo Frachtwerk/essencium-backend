@@ -45,7 +45,7 @@ springdoc:
     enabled: true
 
 mail:
-  # See https://ethereal.email
+  # Mailpit, see docker/database/docker-compose.yml. Web UI: http://localhost:8025
   host: localhost
   port: 1025
   username: noreply@essencium.dev
