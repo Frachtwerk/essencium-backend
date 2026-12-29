@@ -45,6 +45,6 @@ on pushes to `main`.
 Dependabot updates both. To update manually:
 
 ```bash
-pip install pip-tools
-pip-compile --generate-hashes --strip-extras --no-header requirements.in
+.venv/bin/pip install pip-tools
+.venv/bin/pip-compile --generate-hashes --strip-extras --no-header requirements.in
 ```
