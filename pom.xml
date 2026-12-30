@@ -67,7 +67,7 @@
         <sentry.version>8.69.0</sentry.version>
         <xliff2.version>1.48.0</xliff2.version>
         <zxcvbn.version>1.9.0</zxcvbn.version>
-        <h2.version>2.5.252</h2.version>
+        <h2.version>2.6.260</h2.version>
         <postgresql.version>42.7.15</postgresql.version>
         <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
         <spotless.plugin.version>3.12.0</spotless.plugin.version>
