@@ -1,0 +1,72 @@
+# Prototype: Essencium docs on Zensical (https://zensical.org)
+# Build: zensical build --clean   Preview: zensical serve
+
+[project]
+site_name = "Essencium Docs"
+site_url = "https://frachtwerk.github.io/essencium-backend/"
+repo_url = "https://github.com/Frachtwerk/essencium-backend"
+repo_name = "Frachtwerk/essencium-backend"
+edit_uri = "edit/main/docs/"
+copyright = "Frachtwerk GmbH"
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "Architecture" = [
+    { "Components" = [
+      { "Security" = "architecture/components/security.md" },
+    ] },
+  ] },
+  { "Development Guide" = [
+    { "Getting Started" = [
+      { "Configuration" = [
+        "devguide/started/configuration/index.md",
+        { "Variables" = "devguide/started/configuration/variables.md" },
+      ] },
+    ] },
+    { "Testing" = "devguide/testing.md" },
+  ] },
+  { "Migration" = "https://github.com/Frachtwerk/essencium-backend/blob/main/MIGRATION.md" },
+  { "Changelog" = "https://github.com/Frachtwerk/essencium-backend/blob/main/CHANGELOG.md" },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/logotype_400x100px.svg"
+favicon = "assets/favicon.ico"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
